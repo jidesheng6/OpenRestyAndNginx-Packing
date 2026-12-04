@@ -36,9 +36,10 @@
 
 ## 仓库结构
 
-公共工作流：
+工作流：
 
 - `.github/workflows/build-all.yml`：三产品线版本解析、Windows/Linux 构建、烟测、统一发布到 `latest`
+- `.github/workflows/build-sw64.yml`：SW64 交叉编译（手动触发，需配置工具链变量）
 
 OpenResty 专用：
 
@@ -51,11 +52,12 @@ OpenResty 专用：
 
 nginx 专用：
 
-- `scripts/build-nginx.sh`：AlmaLinux 8 下源码编译（全模块、静态依赖），预留 `sw64` 交叉编译入口
+- `scripts/build-nginx.sh`：AlmaLinux 8 下源码编译（全模块、静态依赖），含 `sw64` 交叉编译支持
+- `scripts/gen-sw64-auto-config.sh`：为 SW64 交叉编译预生成 `ngx_auto_config.h`
 - `scripts/stage-nginx-payload.ps1`：下载官方 nginx/Windows zip 并整理载荷
 - `scripts/smoke-test-nginx.ps1` / `scripts/smoke-test-nginx-linux.sh`：Windows/Linux 烟测
 - `installer/nginx.iss` / `installer/html/nginx-index.html`：nginx 安装器与测试页
-- `packaging/linux/nfpm-nginx.yaml`、`nginx-system-nginx.conf`、`nginx-portable-nginx.conf`、`nginx-service-nginx.conf`、`nginx-logrotate-nginx.conf`、`package-README-nginx.txt`、`conf.d/`、`scripts/*-nginx.sh`、`portable/*-nginx.sh`
+- `packaging/linux/nfpm-nginx.yaml`、`nfpm-nginx-sw64.yaml`（SW64 包架构 override）、`nginx-system-nginx.conf`、`nginx-portable-nginx.conf`、`nginx-service-nginx.conf`、`nginx-logrotate-nginx.conf`、`package-README-nginx.txt`、`conf.d/`、`scripts/*-nginx.sh`、`portable/*-nginx.sh`
 
 ## 本地构建
 
@@ -144,7 +146,39 @@ curl http://127.0.0.1/healthz
 - Windows 安装包与 Linux 包均未做代码签名，SmartScreen 可能提示。
 - Windows 的 OpenResty `resty` 命令需要系统安装 Perl（如 Strawberry Perl）；nginx 包不需要。
 - Linux 包为自包含构建，静态库安全更新需重新发版；不替代发行版官方仓库包。
-- SW64（申威）已在 `build-nginx.sh` 预留交叉编译入口，但当前 CI 无 SW64 runner 与公开工具链，暂无产物。
+- SW64（申威）产物需手动构建，见下方专门说明。
+
+## SW64（申威）构建说明
+
+SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游没有 SW64 guest 目标，`tonistiigi/binfmt` 也不支持 SW64，因此 `--platform linux/sw64` 那套多架构构建对它无效。只有申威社区定制的 `qemu-system-sw64`（全系统模拟）可以运行 SW64 系统，但它需要内核、固件和镜像，不适合放进常规 CI。
+
+本项目采用**交叉编译**产出 SW64 包，已备好完整流程。需要你提供申威交叉工具链（含 gcc 与 sysroot，通常来自申威开发者论坛），然后在仓库 **Settings → Secrets and variables → Actions** 配置：
+
+- Variables：`SW64_TOOLCHAIN_URL`（工具链 tar.gz 地址）、`SW64_TOOLCHAIN_PREFIX`（如 `sw_64sw6b-sunway-linux-gnu-`）、`SW64_SYSROOT_REL`（sysroot 在解压目录中的相对路径）
+- Secret（可选）：`SW64_TOOLCHAIN_TOKEN`（下载工具链所需 token）
+
+之后在 Actions 手动运行 **构建 nginx SW64 安装包（手动）** 工作流即可，产物会自动追加到 `latest` Release。
+
+本地构建步骤（有工具链的环境）：
+
+```bash
+# 1) 用相同版本/模块集预生成交叉编译所需的 ngx_auto_config.h
+NGINX_VERSION=1.31.10 OUT=$PWD/.cache/sw64/ngx_auto_config.h \
+  bash scripts/gen-sw64-auto-config.sh
+
+# 2) 交叉编译打包
+docker run --rm \
+  -v "$PWD:/work" -v /path/to/sw64-toolchain:/opt/sw64-toolchain:ro -w /work \
+  -e NGINX_VERSION=1.31.10 -e ARCH=sw64 \
+  -e CROSS_COMPILE=sw_64sw6b-sunway-linux-gnu- \
+  -e SW64_SYSROOT=/opt/sw64-toolchain/sysroot \
+  -e SW64_NGX_AUTO_CONFIG=/work/.cache/sw64/ngx_auto_config.h \
+  -e "PATH=/opt/sw64-toolchain/bin:$PATH" \
+  -e DIST_DIR=/work/dist \
+  almalinux:8 bash scripts/build-nginx.sh
+```
+
+说明：`build-nginx.sh` 在 sw64 模式下用本机 gcc 完成 configure 探测、再切换到交叉编译器并替换预生成的 `ngx_auto_config.h`；关闭依赖 host 动态库的 xslt/image 模块；nFPM 使用 `nfpm-nginx-sw64.yaml` 把包架构显式设为 `sw64`。由于 SW64 与 x86_64 同为 64 位小端 POSIX，预生成头文件的方式对绝大多数特性成立，个别宏定义如有差异需按实际平台核对。
 - 不支持 32 位系统。
 
 ## License
