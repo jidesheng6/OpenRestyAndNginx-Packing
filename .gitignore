@@ -4,3 +4,10 @@ payload/
 installer/Output/
 release-notes.md
 *.log
+
+# SW64 experimental build inputs and outputs
+/dist/sw64-toolchain/
+/scripts/sw64-runtime-test/input/
+/scripts/sw64-runtime-test/dist/
+/scripts/sw64-runtime-test/__pycache__/
+/scripts/sw64-toolchain/__pycache__/

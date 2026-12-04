@@ -1,0 +1,149 @@
+name: SW64 toolchain and test RPM
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_profile:
+        description: UOS 2.34 or experimental Kylin 2.28 (different loaders and libc SONAMEs)
+        type: choice
+        default: uos-glibc234
+        options: [uos-glibc234, kylin-glibc228, both]
+      publish_release:
+        description: Publish a separate experimental prerelease only after all checks pass
+        type: boolean
+        default: false
+      jobs:
+        description: Parallel compiler jobs
+        type: choice
+        default: "2"
+        options: ["1", "2", "4", "8"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sw64-toolchain-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      profiles: ${{ steps.select.outputs.profiles }}
+    steps:
+      - id: select
+        env:
+          PROFILE: ${{ inputs.target_profile }}
+        run: |
+          case "$PROFILE" in
+            uos-glibc234) echo 'profiles=["uos-glibc234"]' >> "$GITHUB_OUTPUT" ;;
+            kylin-glibc228) echo 'profiles=["kylin-glibc228"]' >> "$GITHUB_OUTPUT" ;;
+            both) echo 'profiles=["uos-glibc234","kylin-glibc228"]' >> "$GITHUB_OUTPUT" ;;
+            *) exit 2 ;;
+          esac
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.profiles) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record disk space
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+      - name: Build toolchain and isolated Nginx packages
+        env:
+          JOBS: ${{ inputs.jobs }}
+          TARGET_PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/sw64-toolchain
+          bash scripts/sw64-toolchain/build.sh 2>&1 | tee dist/sw64-toolchain/build.log
+      - name: Save configure logs after failure
+        if: failure()
+        run: |
+          mkdir -p dist/sw64-toolchain/configure-logs
+          if [ -d "$RUNNER_TEMP/sw64-toolchain-build" ]; then
+            sudo find "$RUNNER_TEMP/sw64-toolchain-build" -type f -name config.log -print0 |
+              while IFS= read -r -d '' file; do
+                name=$(printf '%s' "$file" | tr '/' '_')
+                sudo cp "$file" "dist/sw64-toolchain/configure-logs/$name"
+              done
+          fi
+          cp dist/sw64-toolchain/build.log dist/sw64-toolchain/configure-logs/build.log || true
+          for file in dist/sw64-toolchain/nginx-auto-config.h dist/sw64-toolchain/nginx-autoconf.log dist/sw64-toolchain/VALIDATION-STATUS.txt; do
+            if [ -f "$file" ]; then cp "$file" dist/sw64-toolchain/configure-logs/; fi
+          done
+      - name: Upload failure diagnostics only
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FAILED-logs-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/sw64-toolchain/configure-logs/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Upload verified cross-build packages
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sw64-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/sw64-toolchain/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Summary
+        if: success()
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          echo "$PROFILE: cross-build, relocated SDK, RPM/tar/ZIP payload checks passed." >> "$GITHUB_STEP_SUMMARY"
+          echo "Real SW64 runtime: NOT RUN. These are isolated test packages, not production replacements." >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: [plan, build]
+    if: inputs.publish_release
+    strategy:
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.profiles) }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: sw64-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-files
+      - name: Verify transferred assets
+        working-directory: release-files
+        run: sha256sum -c SHA256SUMS
+      - name: Create a separate experimental prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          tag="sw64-toolchain-gcc12.3.0-$PROFILE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cat > notes.md <<'NOTES'
+          Experimental SW64 GCC/binutils SDK and isolated Nginx/runtime test packages.
+          Target profile and CPU baseline are recorded in TARGET-PROFILE.txt and SDK/TARGET-PROFILE.txt.
+          Cross-build and package checks passed; target hardware execution is NOT verified.
+          UOS 2.34 and legacy Kylin 2.28 have different loaders and libc SONAMEs. Do not mix assets.
+          The packages install only under their independent /opt test directories.
+          NOTES
+          gh release create "$tag" --target "$SOURCE_COMMIT" \
+            --title "SW64 $PROFILE experimental toolchain and Nginx tests" \
+            --notes-file notes.md --prerelease --latest=false \
+            release-files/sw64-public-gcc12-linux-x86_64.tar.gz \
+            release-files/sw64-toolchain-source-inputs.tar.gz \
+            release-files/*.rpm release-files/*portable.tar.gz release-files/*portable.zip \
+            release-files/SHA256SUMS release-files/README.md \
+            release-files/UOS-TEST.md release-files/VALIDATION-STATUS.txt \
+            release-files/TARGET-PROFILE.txt release-files/BUILD-MANIFEST.json \
+            release-files/SOURCE-MANIFEST.json release-files/*package-check.json \
+            release-files/*runtime-deps.json
+

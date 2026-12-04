@@ -1,0 +1,39 @@
+{
+  "scope": "libc public exported symbol/version pairs only; not full ABI or runtime verification",
+  "kylin_228_exported_pairs": 2546,
+  "uos_234_exported_pairs": 3066,
+  "legacy_pairs_not_in_uos": [
+    "__adjtimex@GLIBC_2.0",
+    "__gettimeofday@GLIBC_2.0",
+    "__select@GLIBC_2.0",
+    "adjtime@GLIBC_2.0",
+    "adjtimex@GLIBC_2.0",
+    "getitimer@GLIBC_2.0",
+    "getrusage@GLIBC_2.0",
+    "gettimeofday@GLIBC_2.0",
+    "malloc_get_state@GLIBC_2.0",
+    "malloc_set_state@GLIBC_2.0",
+    "select@GLIBC_2.0",
+    "setitimer@GLIBC_2.0",
+    "settimeofday@GLIBC_2.0",
+    "utimes@GLIBC_2.0",
+    "wait4@GLIBC_2.0"
+  ],
+  "uos_versions_of_changed_functions": [
+    "__adjtimex@GLIBC_2.1",
+    "__gettimeofday@GLIBC_2.1",
+    "__select@GLIBC_2.1",
+    "adjtime@GLIBC_2.1",
+    "adjtimex@GLIBC_2.1",
+    "getitimer@GLIBC_2.1",
+    "getrusage@GLIBC_2.1",
+    "gettimeofday@GLIBC_2.1",
+    "select@GLIBC_2.1",
+    "setitimer@GLIBC_2.1",
+    "settimeofday@GLIBC_2.1",
+    "utimes@GLIBC_2.1",
+    "wait4@GLIBC_2.1"
+  ],
+  "shared_object_symbol_size_differences": {},
+  "runtime": "NOT RUN"
+}

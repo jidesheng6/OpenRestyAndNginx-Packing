@@ -1,0 +1,4 @@
+*.sh text eol=lf
+*.py text eol=lf
+*.patch text eol=lf
+sw64-cc text eol=lf

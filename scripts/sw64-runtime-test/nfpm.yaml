@@ -1,0 +1,24 @@
+name: sw64-toolchain-smoke
+arch: sw_64
+platform: linux
+version: 0.1.0
+release: "1"
+maintainer: SW64 toolchain smoke test
+description: Isolated SW64 ABI and runtime smoke test.
+license: MIT
+rpm:
+  arch: sw_64
+depends:
+  - ${GLIBC_MIN_DEP}
+  - libgcc
+contents:
+  - src: ${SMOKE_BUILD}/sw64-toolchain-smoke
+    expand: true
+    dst: /opt/sw64-toolchain-smoke/sw64-toolchain-smoke
+    file_info:
+      mode: 0755
+  - src: ${SMOKE_BUILD}/libsw64-smoke.so
+    expand: true
+    dst: /opt/sw64-toolchain-smoke/libsw64-smoke.so
+    file_info:
+      mode: 0755
