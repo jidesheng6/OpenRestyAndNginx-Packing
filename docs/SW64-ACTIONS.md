@@ -1,5 +1,8 @@
 # SW64 工具链与 Nginx 隔离测试：Actions 整合说明（更新版）
 
+> 产物更新：应用下载请选择 `nginx-packages-<profile>-…`，只含 Nginx 的 RPM、tar.gz、ZIP 和 SHA256SUMS；独立测试程序使用 `runtime-test-packages-<profile>-…`。SDK、源码及诊断分别为 `cross-toolchain-sdk-…`、`toolchain-sources-…`、`build-diagnostics-…`。部署测试文档留在仓库，不随应用包发布。
+
+
 如果已经克隆本仓库，直接按 [Fork 与 Actions 操作教程](SW64-FORK-QUICKSTART.md) 提交本地变更，无需再上传 ZIP 或手工复制文件。
 
 这是实验构建流程。已完成本地静态检查、真实 RPM/ELF 分析及打包回归校验；**本更新尚未在 GitHub 执行，也未通过目标机运行测试**。本地最新完整 Nginx 构建尚需重跑，不能把本包称为已通过的生产方案。
@@ -32,7 +35,7 @@
 3. 打开 Actions，首次 Fork 可能需要启用 Actions。
 4. 选择 **SW64 toolchain and test RPM → Run workflow**。
 5. target_profile 先选 uos-glibc234，jobs 选 2。publish_release 默认关闭。
-6. 等 build job 成功后，在该次运行的 Artifacts 下载 **sw64-uos-glibc234-运行号-重试号**。失败只有 FAILED-logs 前缀诊断 Artifact，不当成可用交付包。
+6. 等 build job 成功后，在该次运行的 Artifacts 下载 **nginx-packages-uos-glibc234-运行号-重试号**。失败只有 FAILED-logs 前缀诊断 Artifact，不当成可用交付包。
 
 不需要上传本地 SDK，也不需要购买 SW64 runner。GitHub x86 Linux runner 会从公开来源下载锁定输入，编译 x86 宿主使用的 SW64 交叉编译器，再生成 SW64 程序；不会在 x86 上假装运行 SW64 产物。
 
@@ -42,7 +45,7 @@
 
 Artifact 保存 7 天，适合这次试验和日志。无需手动上传。
 
-勾选 publish_release 后，成功构建会使用 GitHub 自动 GITHUB_TOKEN 发布独立 prerelease：
+勾选 publish_release 后，成功构建会使用 GitHub 自动 GITHUB_TOKEN 发布仅含 Nginx 软件包与校验文件的独立 prerelease：
 
     sw64-toolchain-gcc12.3.0-目标配置-运行号-重试号
 
@@ -63,7 +66,7 @@ Artifact 保存 7 天，适合这次试验和日志。无需手动上传。
 
 ## 离线 UOS 测试
 
-从 uos-glibc234 的 Artifact 中取两个 portable.tar.gz、SHA256SUMS 和 UOS-TEST.md，拷到服务器独立目录。先按清单校验；若只复制部分文件，应按同名条目校验，不能把缺少其他产物的提示误当成已复制文件损坏。
+分别从 uos-glibc234 的 nginx-packages 和 runtime-test-packages Artifact 取得便携 tar.gz 和各自 SHA256SUMS，放在服务器不同目录。测试说明在仓库 scripts/sw64-runtime-test/UOS-TEST.md 查看，不在下载包中。先按清单校验；若只复制部分文件，应按同名条目校验，不能把缺少其他产物的提示误当成已复制文件损坏。
 
 优先便携方式：不安装 RPM，不写包管理数据库。照 UOS-TEST.md 在新 /tmp 目录中运行工具链测试，再运行 Nginx 包内 test-nginx.sh。
 

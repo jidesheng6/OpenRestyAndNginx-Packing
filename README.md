@@ -40,7 +40,6 @@
 
 - `.github/workflows/build-all.yml`：三产品线版本解析、Windows/Linux 构建、烟测、统一发布到 `latest`
 - `.github/workflows/build-sw64.yml`：SW64 交叉编译（手动触发，需配置工具链变量）
-- `.github/workflows/build-sw64-toolchain.yml`：从公开源码构建 SW64 工具链，再生成独立 Nginx/运行库测试包（手动、实验性）；见 [Fork 与 Actions 操作教程](docs/SW64-FORK-QUICKSTART.md)。
 
 OpenResty 专用：
 
@@ -151,28 +150,11 @@ curl http://127.0.0.1/healthz
 
 ## SW64（申威）构建说明
 
-### 从源码构建工具链与隔离测试包（实验性）
-
-没有厂商 SDK 时，可使用新增工作流 **SW64 toolchain and test RPM**。它在 GitHub x86_64 Linux runner 的 Docker 中从锁定源码和公开 SW64 补丁构建 GCC/binutils，并按目标环境组装 sysroot，无需 SW64 runner 或上传本地工具链。
-
-- `uos-glibc234`：UOS uel20.8a / glibc 2.34；首次建议选择此目标。
-- `kylin-glibc228`：麒麟旧 ABI / glibc 2.28；实验目标，不能当成所有 SW64 的通用包。
-- `both`：两套目标独立并行构建。当前 CPU 配置都是 `sw6b`，尚未覆盖所有申威型号。
-- 生成工具链 SDK、基础 HTTP Nginx 测试 RPM、运行库测试 RPM及便携 tar/ZIP；检查架构、依赖、安装路径、归档内容及权限。
-- 测试包只安装到各自 `/opt` 子目录，没有系统服务或安装钩子。便携测试只监听回环地址，不替换业务 Nginx。
-- 默认只保存 Artifact；可选发布独立 prerelease，保留原项目的 `latest` 发布流程。
-
-这是新的实验验证流程，未完成目标机运行测试。Nginx 测试版本没有 HTTPS、PCRE rewrite 或 gzip；OpenResty/LuaJIT 的 SW64 支持不包含在本次改动中。
-
-操作顺序见 [Fork、推送、Actions、PR 教程](docs/SW64-FORK-QUICKSTART.md)；构建细节见 [Actions 说明](docs/SW64-ACTIONS.md)，ABI 差异见 [兼容性研究](docs/SW64-COMPATIBILITY.md)。以下为原有外部工具链流程，与新测试工作流分别使用。
-
-### 原有外部工具链流程
-
 SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游没有 SW64 guest 目标，`tonistiigi/binfmt` 也不支持 SW64，因此 `--platform linux/sw64` 那套多架构构建对它无效。只有申威社区定制的 `qemu-system-sw64`（全系统模拟）可以运行 SW64 系统，但它需要内核、固件和镜像，不适合放进常规 CI。
 
 本项目采用**交叉编译**产出 SW64 包，已备好完整流程。需要你提供申威交叉工具链（含 gcc 与 sysroot，通常来自申威开发者论坛），然后在仓库 **Settings → Secrets and variables → Actions** 配置：
 
-- Variables：`SW64_TOOLCHAIN_URL`（工具链 tar.gz 地址）、`SW64_TOOLCHAIN_PREFIX`（如 `sw_64sw6b-sunway-linux-gnu-`）、`SW64_SYSROOT_REL`（sysroot 在解压目录中的相对路径）
+- Variables：`SW64_TOOLCHAIN_URL`（工具链 tar.gz 地址）、`SW64_TOOLCHAIN_PREFIX`（本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu-`）、`SW64_SYSROOT_REL`（sysroot 在解压目录中的相对路径，本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu/sysroot`）
 - Secret（可选）：`SW64_TOOLCHAIN_TOKEN`（下载工具链所需 token）
 
 之后在 Actions 手动运行 **构建 nginx SW64 安装包（手动）** 工作流即可，产物会自动追加到 `latest` Release。
@@ -188,8 +170,8 @@ NGINX_VERSION=1.31.10 OUT=$PWD/.cache/sw64/ngx_auto_config.h \
 docker run --rm \
   -v "$PWD:/work" -v /path/to/sw64-toolchain:/opt/sw64-toolchain:ro -w /work \
   -e NGINX_VERSION=1.31.10 -e ARCH=sw64 \
-  -e CROSS_COMPILE=sw_64sw6b-sunway-linux-gnu- \
-  -e SW64_SYSROOT=/opt/sw64-toolchain/sysroot \
+  -e CROSS_COMPILE=sw_64-sunway-linux-gnu- \
+  -e SW64_SYSROOT=/opt/sw64-toolchain/sw_64-sunway-linux-gnu/sysroot \
   -e SW64_NGX_AUTO_CONFIG=/work/.cache/sw64/ngx_auto_config.h \
   -e "PATH=/opt/sw64-toolchain/bin:$PATH" \
   -e DIST_DIR=/work/dist \

@@ -40,7 +40,7 @@ Nginx 使用[官方 1.31.10 源码](https://nginx.org/en/download.html)。这是
 
 然后运行 Nginx 测试：
 
-    tar -xzf nginx-sw64-smoke-portable.tar.gz -C "$TEST_ROOT"
+    tar -xzf nginx-1.31.10-linux-sw64.tar.gz -C "$TEST_ROOT"
     bash "$TEST_ROOT/nginx-sw64-smoke/test-nginx.sh"
     rpm -q nginx
 
@@ -61,17 +61,17 @@ test-nginx.sh 执行该测试二进制的 -V、-t，以前台模式启动自己�
     rpm -qpi sw64-toolchain-smoke-0.1.0-1.sw_64.rpm
     rpm -qpl sw64-toolchain-smoke-0.1.0-1.sw_64.rpm
     rpm -qp --scripts sw64-toolchain-smoke-0.1.0-1.sw_64.rpm
-    rpm -qpi nginx-sw64-smoke-1.31.10-1.sw_64.rpm
-    rpm -qpl nginx-sw64-smoke-1.31.10-1.sw_64.rpm
-    rpm -qp --scripts nginx-sw64-smoke-1.31.10-1.sw_64.rpm
+    rpm -qpi nginx-1.31.10-1.sw_64.rpm
+    rpm -qpl nginx-1.31.10-1.sw_64.rpm
+    rpm -qp --scripts nginx-1.31.10-1.sw_64.rpm
 
 清单只应在两个独立目录内，scripts 应无输出。先试安装检查：
 
-    rpm -ivh --test sw64-toolchain-smoke-0.1.0-1.sw_64.rpm nginx-sw64-smoke-1.31.10-1.sw_64.rpm
+    rpm -ivh --test sw64-toolchain-smoke-0.1.0-1.sw_64.rpm nginx-1.31.10-1.sw_64.rpm
 
 若决定验证实际安装，再执行：
 
-    rpm -ivh sw64-toolchain-smoke-0.1.0-1.sw_64.rpm nginx-sw64-smoke-1.31.10-1.sw_64.rpm
+    rpm -ivh sw64-toolchain-smoke-0.1.0-1.sw_64.rpm nginx-1.31.10-1.sw_64.rpm
     /opt/sw64-toolchain-smoke/sw64-toolchain-smoke
     bash /opt/nginx-sw64-smoke/test-nginx.sh
     rpm -q nginx

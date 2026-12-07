@@ -1,5 +1,8 @@
 # 从本地改动到 Fork、Actions 和 PR
 
+> 产物更新：应用下载请选择 `nginx-packages-<profile>-…`，只含 Nginx 的 RPM、tar.gz、ZIP 和 SHA256SUMS；独立测试程序使用 `runtime-test-packages-<profile>-…`。SDK、源码及诊断分别为 `cross-toolchain-sdk-…`、`toolchain-sources-…`、`build-diagnostics-…`。部署测试文档留在仓库，不随应用包发布。
+
+
 本次整合已经写入当前仓库，但未提交、未推送、未创建远端 Fork，也没有执行 GitHub 构建。当前本地分支仍是 main。现有 origin 指向原作者 jidesheng6，后续只把你的改动推送到自己 Fork 的 fork remote。
 
 Fork 是你账号下的项目副本；推送 Fork 不会修改原作者仓库。PR 是请原作者审查并决定是否合并。Actions 则在你的 Fork 中运行构建任务。
@@ -98,20 +101,20 @@ uos-glibc234 与客户的 UOS glibc 2.34 基线一致。kylin-glibc228 是实验
 
 点开该次运行：
 
-- 全部通过：页面下方 Artifacts 下载 sw64-uos-glibc234-运行号-重试号。
+- 全部通过：页面下方 Artifacts 下载 nginx-packages-uos-glibc234-运行号-重试号。
 - 失败：下载 FAILED-logs-uos-glibc234-运行号-重试号，或打开失败步骤复制最后的完整报错。
 - both 模式中某一目标失败，另一目标不会被自动取消，成功目标的 Artifact 可以单独下载。
 - 未勾选 publish_release 时，没有 Release 是正常现象。
 
-成功包通常包括 SDK、原始输入归档、两个隔离测试 RPM、两个 portable.tar.gz、两个 portable.zip、SHA256SUMS、BUILD-MANIFEST.json、TARGET-PROFILE.txt、包检查报告和测试教程。
+Nginx Artifact 只含 Nginx RPM、tar.gz、ZIP 和 SHA256SUMS。运行库测试、SDK、源码、诊断资料在各自独立 Artifact 中，按需下载。
 
-先在自己的电脑解开 Artifact 的外层 ZIP，按 TARGET-PROFILE.txt 确认目标。**sw64-public-gcc12-linux-x86_64.tar.gz 是在 x86 Linux 上运行的编译工具，不是在 SW64 UOS 上安装的应用。** 客户机测试只需选对应 profile 的便携测试包和校验/教程文件。
+先在自己的电脑解开 Artifact 的外层 ZIP，按 Artifact 名称中的 profile 确认目标；详细构建记录在独立诊断 Artifact 中。**sw64-public-gcc12-linux-x86_64.tar.gz 是在 x86 Linux 上运行的编译工具，不是在 SW64 UOS 上安装的应用。** 客户机测试只需对应 profile 的便携测试包和校验文件，说明在仓库 scripts/sw64-runtime-test/UOS-TEST.md 中查看。
 
-Actions 绿色只证明交叉编译和包结构检查成功，不代表客户 UOS 已通过。把 UOS 的 portable.tar.gz 和说明拷过去，按 UOS-TEST.md 隔离测试；优先便携方式，业务 nginx 1.21.5 不用卸载或重启。不要把源码 sysroot RPM 安装到服务器。
+Actions 绿色只证明交叉编译和包结构检查成功，不代表客户 UOS 已通过。把 UOS 的 portable.tar.gz 拷过去，按仓库 UOS-TEST.md 隔离测试；优先便携方式，业务 nginx 1.21.5 不用卸载或重启。不要把源码 sysroot RPM 安装到服务器。
 
 ## 7. 是否需要 Release
 
-首次不需要，Artifact 足够验证。测试流程确认后，下次运行可勾选 publish_release，工作流会用 GitHub 自动提供的 GITHUB_TOKEN 创建独立 prerelease 并上传文件，无需手工创建 Release 或上传资产。
+首次不需要，Artifact 足够验证。测试流程确认后，下次运行可勾选 publish_release，工作流会用 GitHub 自动提供的 GITHUB_TOKEN 创建独立 prerelease，仅附 Nginx 的 RPM、tar.gz、ZIP 与校验文件，无需手工上传。
 
 标签包括 profile、运行号和重试号，不覆盖原项目 latest。仓库/组织若限制 contents:write，publish 步骤可能被策略拒绝；build Artifact 仍可用于检查。正常情况下不需配置 Secrets 或外部工具链 URL。
 

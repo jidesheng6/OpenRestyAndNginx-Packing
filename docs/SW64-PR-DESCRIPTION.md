@@ -1,21 +1,9 @@
 # Add experimental SW64 toolchain and isolated nginx CI
 
-The existing SW64 workflow requires an externally supplied SDK. This adds a separate manual workflow that builds GCC 12.3.0/binutils 2.41 from pinned public SW64 sources and packages an isolated HTTP-only Nginx and runtime test.
+Build the SW64 SDK from pinned public sources and generate separate UOS glibc 2.34 and experimental Kylin glibc 2.28 test packages. The existing platform builds and latest release workflow remain unchanged.
 
-The workflow supports separate UOS glibc 2.34 and experimental Kylin glibc 2.28 profiles, both using the current sw6b CPU configuration. It checks SDK relocation, ELF architecture/loader, target dependencies, RPM installation scope and RPM/tar/ZIP payloads and permissions. Artifacts are uploaded only after checks pass; optional releases use separate prerelease tags. Existing platform builds and the latest release workflow are unchanged.
+Application Artifacts contain only RPM, tar.gz, ZIP and checksums. Runtime test packages, SDK, exact sources and diagnostic evidence are uploaded independently. Optional prereleases attach only the Nginx test packages and checksums. Deployment instructions stay in the repository.
 
-## Validation
+Validation: UOS Actions run 47299949483 succeeded. The revised delivery separation was verified against that run's actual Artifact; package bytes were preserved. Updated workflow syntax and negative checks passed. The revised cloud workflow and target hardware execution still require verification.
 
-- Passed local workflow/Bash/Python static checks and source checksum verification.
-- Passed nFPM packaging regression and archive checks using fixtures.
-- Read actual UOS/Kylin ELF files; documented loader/SONAME and symbol-version differences.
-- GitHub build: **not run yet — replace with the actual run URL and result**.
-- Target hardware execution: **not run yet — record OS, CPU, glibc and full results**.
-
-## Current limits
-
-- Experimental test packages only; CPU compatibility beyond the tested configuration is not claimed.
-- Nginx is pinned to 1.31.10, without HTTPS, PCRE rewrite or gzip.
-- OpenResty/LuaJIT SW64 integration is not included.
-- Kylin 2.28 and UOS 2.34 are separate ABI targets; no universal SW64 binary compatibility claim.
-
+Current scope: Nginx 1.31.10 isolated HTTP test build, sw6b CPU configuration, no HTTPS/PCRE rewrite/gzip or OpenResty/LuaJIT support. This does not claim universal SW64 compatibility or production package readiness.
