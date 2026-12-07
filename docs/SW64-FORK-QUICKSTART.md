@@ -3,7 +3,7 @@
 > 产物更新：应用下载请选择 `nginx-packages-<profile>-…`，只含 Nginx 的 RPM、tar.gz、ZIP 和 SHA256SUMS；独立测试程序使用 `runtime-test-packages-<profile>-…`。SDK、源码及诊断分别为 `cross-toolchain-sdk-…`、`toolchain-sources-…`、`build-diagnostics-…`。部署测试文档留在仓库，不随应用包发布。
 
 
-本次整合已经写入当前仓库，但未提交、未推送、未创建远端 Fork，也没有执行 GitHub 构建。当前本地分支仍是 main。现有 origin 指向原作者 jidesheng6，后续只把你的改动推送到自己 Fork 的 fork remote。
+以下以从原仓库创建 Fork 和功能分支为例；已有 Fork 或分支可复用，执行前通过 git status、git branch 和 git remote -v 核对本地状态。
 
 Fork 是你账号下的项目副本；推送 Fork 不会修改原作者仓库。PR 是请原作者审查并决定是否合并。Actions 则在你的 Fork 中运行构建任务。
 
@@ -29,7 +29,7 @@ Fork 是你账号下的项目副本；推送 Fork 不会修改原作者仓库。
 
 只添加本次整合文件：
 
-    git add -- README.md .gitignore .github/workflows/build-sw64-toolchain.yml scripts/sw64-toolchain scripts/sw64-runtime-test docs
+    git add -- README.md .gitignore .github/workflows/build-sw64.yml .github/workflows/build-sw64-toolchain.yml scripts/sw64-toolchain scripts/sw64-runtime-test docs
     git diff --cached --stat
     git diff --cached --check
     git commit -m "Add experimental SW64 toolchain and isolated nginx CI"
@@ -72,7 +72,7 @@ Git push 默认会拒绝非快进更新；不要使用 --force。遇到分支冲
 2. Settings → General → Default branch，点击编辑按钮。
 3. 选择 sw64-toolchain-ci，保存。不要在原作者仓库改设置。
 4. 进入 Actions；若首次 Fork 显示工作流未启用，点击允许运行自己 Fork 的工作流。
-5. 左侧选择 **SW64 toolchain and test RPM**。
+5. 左侧选择 **构建 nginx SW64 安装包（手动）**。
 
 本次没有自动 push、schedule 或 PR 触发，因此推送代码本身不会开始这套耗时构建。原仓库还有其他工作流，首次测试只运行新工作流；无需启用旧的定时发布任务。
 
@@ -85,6 +85,8 @@ Git push 默认会拒绝非快进更新；不要使用 --force。遇到分支冲
 | 参数 | 首次选择 |
 |---|---|
 | Branch | sw64-toolchain-ci |
+| toolchain_source | source |
+| version | 留空（当前固定 1.31.10） |
 | target_profile | uos-glibc234 |
 | jobs | 2 |
 | publish_release | 不勾选 |
@@ -146,7 +148,7 @@ Actions 绿色只证明交叉编译和包结构检查成功，不代表客户 UO
 
 新增 .github/workflows/build-sw64-toolchain.yml、scripts/sw64-toolchain、scripts/sw64-runtime-test 和 docs；README 加入口说明，.gitignore 排除 SW64 下载和输出。原 build-all.yml、build-sw64.yml、build-nginx.sh 与现有系统包逻辑没有替换。
 
-本地检查包括工作流语法、Bash/Python 语法、锁定补丁和已下载麒麟输入 SHA256、nFPM 实际打包回归、归档内容和权限检查。尚未执行首次 GitHub 构建、完整更新后 Nginx 编译或 SW64 实机测试。
+本地检查包括工作流语法、Bash/Python 语法、锁定补丁和已下载麒麟输入 SHA256、nFPM 实际打包回归、归档内容和权限检查。UOS 目标已有云端交叉构建记录；统一入口更新仍需重新执行 Actions，并完成 SW64 实机测试。
 
 主流程：公开 GCC 12.3.0/binutils 2.41 移植，CPU 配置 sw6b，按 profile 分别编译。Nginx 当前固定 1.31.10，仅基础 HTTP，无 HTTPS/PCRE rewrite/gzip；OpenResty/LuaJIT 不在本次支持范围。
 

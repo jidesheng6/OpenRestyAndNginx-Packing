@@ -39,7 +39,7 @@
 工作流：
 
 - `.github/workflows/build-all.yml`：三产品线版本解析、Windows/Linux 构建、烟测、统一发布到 `latest`
-- `.github/workflows/build-sw64.yml`：SW64 交叉编译（手动触发，需配置工具链变量）
+- `.github/workflows/build-sw64.yml`：SW64 交叉编译（手动触发，支持自动构建工具链或外部 SDK）
 
 OpenResty 专用：
 
@@ -152,14 +152,17 @@ curl http://127.0.0.1/healthz
 
 SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游没有 SW64 guest 目标，`tonistiigi/binfmt` 也不支持 SW64，因此 `--platform linux/sw64` 那套多架构构建对它无效。只有申威社区定制的 `qemu-system-sw64`（全系统模拟）可以运行 SW64 系统，但它需要内核、固件和镜像，不适合放进常规 CI。
 
-本项目采用**交叉编译**产出 SW64 包，已备好完整流程。需要你提供申威交叉工具链（含 gcc 与 sysroot，通常来自申威开发者论坛），然后在仓库 **Settings → Secrets and variables → Actions** 配置：
+本项目采用**交叉编译**产出 SW64 包。在 Actions 手动运行 **构建 nginx SW64 安装包（手动）**，选择 `toolchain_source`：
+
+- `source`（默认）：从公开源码构建工具链，无需配置下载地址。`target_profile` 支持 `uos-glibc234`、`kylin-glibc228` 或 `both`；当前生成 Nginx 1.31.10 基础 HTTP 隔离测试包，仍需目标机验证，详见 [Actions 说明](docs/SW64-ACTIONS.md)。
+- `external`：使用已有申威交叉工具链（含 gcc 与 sysroot），在仓库 **Settings → Secrets and variables → Actions** 配置：
 
 - Variables：`SW64_TOOLCHAIN_URL`（工具链 tar.gz 地址）、`SW64_TOOLCHAIN_PREFIX`（本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu-`）、`SW64_SYSROOT_REL`（sysroot 在解压目录中的相对路径，本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu/sysroot`）
 - Secret（可选）：`SW64_TOOLCHAIN_TOKEN`（下载工具链所需 token）
 
-之后在 Actions 手动运行 **构建 nginx SW64 安装包（手动）** 工作流即可，产物会自动追加到 `latest` Release。
+产物默认保存为 Artifact。勾选 `publish_release` 后，`source` 模式发布独立测试 prerelease，`external` 模式将产物追加到 `latest` Release。自动模式的应用包使用 `nginx-<ver>-1.sw_64.rpm`、`nginx-<ver>-linux-sw64.tar.gz` / `.zip` 命名；SDK、源码和日志分别保存。
 
-本地构建步骤（有工具链的环境）：
+本地构建步骤（有工具链的环境，对应 `external` 模式）：
 
 ```bash
 # 1) 用相同版本/模块集预生成交叉编译所需的 ngx_auto_config.h

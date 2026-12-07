@@ -1,22 +1,24 @@
-name: SW64 toolchain and test RPM
+name: SW64 工具链与隔离构建（复用）
 
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
+      version:
+        description: Nginx version (empty or pinned 1.31.10)
+        type: string
+        default: ""
       target_profile:
         description: UOS 2.34 or experimental Kylin 2.28 (different loaders and libc SONAMEs)
-        type: choice
+        type: string
         default: uos-glibc234
-        options: [uos-glibc234, kylin-glibc228, both]
       publish_release:
         description: Publish a separate experimental prerelease only after all checks pass
         type: boolean
         default: false
       jobs:
         description: Parallel compiler jobs
-        type: choice
+        type: string
         default: "2"
-        options: ["1", "2", "4", "8"]
 
 permissions:
   contents: read
@@ -34,7 +36,15 @@ jobs:
       - id: select
         env:
           PROFILE: ${{ inputs.target_profile }}
+          VERSION: ${{ inputs.version }}
+          JOBS: ${{ inputs.jobs }}
         run: |
+          set -euo pipefail
+          if [[ -n "$VERSION" && "$VERSION" != 1.31.10 ]]; then
+            echo '自动工具链流程当前锁定 Nginx 1.31.10；其他版本需同步源码校验值和打包配方。' >&2
+            exit 2
+          fi
+          case "$JOBS" in 1|2|4|8) ;; *) echo 'Invalid compiler job count' >&2; exit 2 ;; esac
           case "$PROFILE" in
             uos-glibc234) echo 'profiles=["uos-glibc234"]' >> "$GITHUB_OUTPUT" ;;
             kylin-glibc228) echo 'profiles=["kylin-glibc228"]' >> "$GITHUB_OUTPUT" ;;

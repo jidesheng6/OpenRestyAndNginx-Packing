@@ -5,7 +5,7 @@
 
 如果已经克隆本仓库，直接按 [Fork 与 Actions 操作教程](SW64-FORK-QUICKSTART.md) 提交本地变更，无需再上传 ZIP 或手工复制文件。
 
-这是实验构建流程。已完成本地静态检查、真实 RPM/ELF 分析及打包回归校验；**本更新尚未在 GitHub 执行，也未通过目标机运行测试**。本地最新完整 Nginx 构建尚需重跑，不能把本包称为已通过的生产方案。
+这是实验构建流程。UOS 目标曾完成云端交叉构建与打包检查；统一入口更新已进行本地流程检查，仍需重新执行 Actions 和目标机运行验证。
 
 本次更新吸收了本地修复：nFPM expand/tree、UOS 动态加载器依赖、st_blocks 类型适配；新增 RPM/tar/ZIP 内容与权限回读校验，支持两套来源明确的 sysroot。不要再使用旧版 ZIP 中的 test-and-package.sh。
 
@@ -19,6 +19,7 @@
 
 把更新版 ZIP 解压，在你有写权限的 OpenRestyAndNginx-Packing 仓库中按相同路径合并这些目录：
 
+    .github/workflows/build-sw64.yml
     .github/workflows/build-sw64-toolchain.yml
     scripts/sw64-toolchain/
     scripts/sw64-runtime-test/
@@ -33,8 +34,8 @@
 1. 在仓库 Code 页选择 Add file → Upload files，上传上述目录，保留隐藏的 .github 路径；不是上传 ZIP 本身。
 2. 提交到默认分支；如果不是自己的仓库，可先 Fork。Actions 手动按钮要求工作流文件在默认分支。
 3. 打开 Actions，首次 Fork 可能需要启用 Actions。
-4. 选择 **SW64 toolchain and test RPM → Run workflow**。
-5. target_profile 先选 uos-glibc234，jobs 选 2。publish_release 默认关闭。
+4. 选择 **构建 nginx SW64 安装包（手动） → Run workflow**。
+5. toolchain_source 选 source，version 留空（固定 1.31.10），target_profile 先选 uos-glibc234，jobs 选 2。publish_release 默认关闭。
 6. 等 build job 成功后，在该次运行的 Artifacts 下载 **nginx-packages-uos-glibc234-运行号-重试号**。失败只有 FAILED-logs 前缀诊断 Artifact，不当成可用交付包。
 
 不需要上传本地 SDK，也不需要购买 SW64 runner。GitHub x86 Linux runner 会从公开来源下载锁定输入，编译 x86 宿主使用的 SW64 交叉编译器，再生成 SW64 程序；不会在 x86 上假装运行 SW64 产物。
@@ -84,3 +85,7 @@ kylin-glibc228 的包应首先放到其匹配的旧麒麟环境测试；不能�
 
 输入清单固定不代表环境永远不变；网络、Docker 包仓库、GitHub 镜像变化仍可能造成构建失败。流程会阻止将失败产物作为成功交付，并保留日志用于修正。
 
+
+## 统一入口与外部 SDK
+
+手动入口为 `build-sw64.yml`；`build-sw64-toolchain.yml` 仅通过 `workflow_call` 复用，不再单独手动触发。`toolchain_source=source` 自动构建 SDK 和隔离包；`external` 使用仓库变量指定的 SDK，执行原有完整模块构建。外部模式由 SDK 决定目标 ABI，`target_profile` 不参与该分支。两种模式的发布均需勾选 `publish_release`；外部完整模块流程仍需针对所选 SDK 单独验证。
