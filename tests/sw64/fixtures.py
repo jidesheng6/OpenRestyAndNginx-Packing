@@ -31,3 +31,31 @@ def rpm_fixture() -> bytes:
         payload += content
         payload += b"\0" * (-len(payload) % 4)
     return b"\0" * 96 + header + header + gzip.compress(bytes(payload))
+
+
+def regular_rpm(files):
+    """Build a minimal regular-file payload for package roundtrip regressions."""
+    header = b"\x8e\xad\xe8\x01" + b"\0" * 12
+    payload = bytearray()
+    for name, content, mode in list(files) + [("TRAILER!!!", b"", 0)]:
+        encoded = name.encode() + b"\0"
+        fields = [
+            0,
+            0o100000 | mode if mode else 0,
+            0,
+            0,
+            1,
+            0,
+            len(content),
+            0,
+            0,
+            0,
+            0,
+            len(encoded),
+            0,
+        ]
+        payload += b"070701" + "".join("{:08x}".format(v) for v in fields).encode() + encoded
+        payload += b"\0" * (-len(payload) % 4)
+        payload += content
+        payload += b"\0" * (-len(payload) % 4)
+    return b"\0" * 96 + header + header + gzip.compress(bytes(payload))
