@@ -22,7 +22,7 @@ def tar_entries(data):
             if name.startswith('/') or '..' in Path(name).parts or name in found:
                 raise ValueError('Unexpected tar path: ' + name)
             if m.isfile(): found[name] = ('file', tar.extractfile(m).read(), m.mode)
-            elif m.issym(): found[name] = ('link', m.linkname, m.mode)
+            elif m.issym(): found[name] = ('link', m.linkname, 0o777)
             else: raise ValueError('Unexpected tar type')
     return found
 
@@ -46,7 +46,9 @@ def rpm_entries(path):
         name = name[2:] if name.startswith('./') else name
         payload = raw[offset:offset+size]
         if stat.S_ISREG(mode): found[name] = ('file', payload, stat.S_IMODE(mode))
-        elif stat.S_ISLNK(mode): found[name] = ('link', payload.decode(), stat.S_IMODE(mode))
+        # nFPM emits zero symlink permission bits in RPM. Linux symlink access
+        # uses the target's permissions; compare the exact link target instead.
+        elif stat.S_ISLNK(mode): found[name] = ('link', payload.decode(), 0o777)
         elif not stat.S_ISDIR(mode): raise ValueError('Unexpected RPM CPIO type')
         offset = (offset+size+3)//4*4
     return found
