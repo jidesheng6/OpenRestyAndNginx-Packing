@@ -227,25 +227,7 @@ C
 "$TARGET-gcc" --version | tee "$OUTPUT/gcc-version.txt"
 "$TARGET-gcc" -dumpmachine | tee "$OUTPUT/gcc-target.txt"
 "$TARGET-readelf" -h -l -d -V "$RUN_DIR/hello-sw64" > "$OUTPUT/hello-readelf.txt"
-python3 - "$RUN_DIR/hello-sw64" <<'PY'
-from pathlib import Path
-import struct, sys, os
-data = Path(sys.argv[1]).read_bytes()
-if not data[:6] == b'\x7fELF\x02\x01':
-    raise ValueError('Not ELF64 little-endian')
-if not struct.unpack_from('<H', data, 18)[0] == 39190:
-    raise ValueError('Not SW64 ELF')
-phoff = struct.unpack_from('<Q', data, 32)[0]
-phsize, phnum = struct.unpack_from('<HH', data, 54)
-interpreters = []
-for i in range(phnum):
-    kind, flags, offset, vaddr, paddr, filesz, memsz, align = struct.unpack_from('<IIQQQQQQ', data, phoff + i * phsize)
-    if kind == 3:
-        interpreters.append(data[offset:offset + filesz].rstrip(b'\x00'))
-if not interpreters == [os.environ['TARGET_LOADER'].encode()]:
-    raise ValueError(interpreters)
-print('PASS: ELF64 little-endian, SW64, profile loader', interpreters)
-PY
+python3 /work/scripts/sw64-common/verify-elf.py "$RUN_DIR/hello-sw64"
 cp "$RUN_DIR/hello-sw64" "$OUTPUT/"
 cp "$SOURCES/ACTIVE-SOURCE-MANIFEST.json" "$PREFIX/SOURCE-MANIFEST.json"
 cp "$SOURCES/SOURCE-VERIFICATION.json" "$PREFIX/SOURCE-VERIFICATION.json"

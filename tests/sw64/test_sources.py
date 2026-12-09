@@ -137,6 +137,22 @@ class Checks(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "patch mismatch"):
                 sources.fetch(entry)
 
+    def test_shared_build_call_sites_resolve(self):
+        common = ROOT / "scripts/sw64-common"
+        self.assertTrue((common / "verify-elf.py").is_file())
+        self.assertTrue((common / "sw64-cc").is_file())
+        for directory in (ROOT / "scripts/sw64-toolchain", ROOT / "scripts/sw64-runtime-test"):
+            self.assertFalse((directory / "verify-elf.py").exists())
+            self.assertFalse((directory / "sw64-cc").exists())
+        for directory in (ROOT / "scripts/sw64-toolchain", ROOT / "scripts/sw64-runtime-test"):
+            for path in directory.glob("*.sh"):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotIn('"$WORK_ROOT/verify-elf.py"', text)
+                self.assertNotIn("scripts/sw64-runtime-test/verify-elf.py", text)
+        text = (ROOT / "scripts/build-nginx.sh").read_text(encoding="utf-8")
+        self.assertIn('"$SCRIPT_DIR/sw64-common/verify-elf.py"', text)
+        self.assertNotIn('"$SCRIPT_DIR/sw64-runtime-test/verify-elf.py"', text)
+
 
 if __name__ == "__main__":
     unittest.main()

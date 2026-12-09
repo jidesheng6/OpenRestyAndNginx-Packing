@@ -103,7 +103,7 @@ def deb_entries(path: Path) -> Dict[str, Any]:
     raise ValueError("DEB data archive missing")
 
 
-def check(dist: Path, build: Path, version: str) -> Any:
+def check(dist: Path, build: Path, version: str) -> None:
     """Validate one standard package profile and clean up its owned runtime."""
     rpm = dist / ("nginx-" + version + "-1.sw_64.rpm")
     deb = dist / ("nginx_" + version + "-1_sw64.deb")

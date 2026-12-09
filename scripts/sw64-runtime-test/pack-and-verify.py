@@ -8,7 +8,7 @@ import struct
 import tarfile
 import zipfile
 from pathlib import Path, PurePosixPath
-from typing import Any, Dict
+from typing import Any, Dict, Tuple
 
 
 def header(data: bytes, offset: int) -> int:
@@ -58,7 +58,7 @@ def safe(name: str) -> None:
         raise ValueError("Unsafe archive path: " + name)
 
 
-def verify_tar(path: Path, expected: Any) -> None:
+def verify_tar(path: Path, expected: Dict[str, Tuple[bytes, int]]) -> None:
     """Compare portable tar content and modes against the staged files."""
     found = {}
     with tarfile.open(str(path), "r:gz") as t:
@@ -73,7 +73,7 @@ def verify_tar(path: Path, expected: Any) -> None:
         raise ValueError("tar payload or permissions differ from stage")
 
 
-def verify_zip(path: Path, expected: Any) -> None:
+def verify_zip(path: Path, expected: Dict[str, Tuple[bytes, int]]) -> None:
     """Compare ZIP content, permissions and CRC against staged files."""
     found = {}
     with zipfile.ZipFile(str(path)) as z:
@@ -91,7 +91,7 @@ def verify_zip(path: Path, expected: Any) -> None:
         raise ValueError("ZIP payload or permissions differ from stage")
 
 
-def run(stage: Path, name: str, rpm: Any, out: Path) -> Any:
+def run(stage: Path, name: str, rpm: Path, out: Path) -> Dict[str, Any]:
     """Execute the requested package or process operation with error propagation."""
     if name not in ("nginx-sw64-smoke", "sw64-toolchain-smoke"):
         raise ValueError("Unknown package")

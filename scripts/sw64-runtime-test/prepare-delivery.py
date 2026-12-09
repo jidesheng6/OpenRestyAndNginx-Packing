@@ -4,7 +4,6 @@ import argparse
 import hashlib
 import shutil
 from pathlib import Path
-from typing import Any
 
 PROFILES = {"uos-glibc234", "kylin-glibc228"}
 GROUPS = {
@@ -45,7 +44,7 @@ DELIVERY_NAMES = {
 }
 
 
-def digest(p: Any) -> str:
+def digest(p: Path) -> str:
     """Compute a SHA256 digest without altering the source file."""
     h = hashlib.sha256()
     with p.open("rb") as f:
@@ -54,7 +53,7 @@ def digest(p: Any) -> str:
     return h.hexdigest()
 
 
-def prepare(raw: Any, destination: Path, profile: str) -> Any:
+def prepare(raw: Path, destination: Path, profile: str) -> None:
     """Validate all inputs before producing separated delivery bundles."""
     if profile not in PROFILES:
         raise ValueError("Unknown profile")

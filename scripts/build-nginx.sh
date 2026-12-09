@@ -262,7 +262,7 @@ if [ "$ARCH" = "sw64" ]; then
     echo 'error: SW64 binary has a dynamic third-party dependency' >&2; exit 1
   fi
   if [ -n "${TARGET_PROFILE:-}" ]; then
-    python3 "$SCRIPT_DIR/sw64-runtime-test/verify-elf.py" "$NGINX_INSTALL/sbin/nginx"
+    python3 "$SCRIPT_DIR/sw64-common/verify-elf.py" "$NGINX_INSTALL/sbin/nginx"
     python3 "$SCRIPT_DIR/sw64-runtime-test/check-runtime-deps.py" \
       --sysroot "$SW64_SYSROOT" --readelf "${CROSS_COMPILE}readelf" \
       --out "$BUILD_ROOT/nginx-runtime-deps.json" "$NGINX_INSTALL/sbin/nginx"
