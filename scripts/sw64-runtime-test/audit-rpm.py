@@ -5,7 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-COMMON = Path(__file__).resolve().parents[1] / "sw64-common"
+COMMON = Path(__file__).parent / "common"
+if not COMMON.is_dir():
+    COMMON = Path(__file__).resolve().parents[1] / "sw64-common"
 sys.path.insert(0, str(COMMON))
 from sw64_support import RPM_ARCH
 
