@@ -5,20 +5,14 @@ import hashlib
 import re
 from pathlib import Path
 
-from sw64_support import DEB_ARCH, RPM_ARCH, TARGET
+from sw64_support import TARGET, nginx_packages
 
 
 def verify(root: Path, mainline: str, stable: str) -> None:
     """Require exactly three standard packages and valid checksums for each line."""
     for line, version in (("mainline", mainline), ("stable", stable)):
-        if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
-            raise ValueError("Invalid Nginx version: " + version)
         folder = root / ("nginx-linux-" + line + "-" + TARGET["name"])
-        packages = {
-            "nginx-" + version + "-1." + RPM_ARCH + ".rpm",
-            "nginx_" + version + "-1_" + DEB_ARCH + ".deb",
-            "nginx-" + version + "-linux-" + TARGET["name"] + ".tar.gz",
-        }
+        packages = set(nginx_packages(version, line).values())
         actual = {entry.name for entry in folder.iterdir()}
         if actual != packages | {"SHA256SUMS"}:
             raise ValueError("Unexpected latest asset set: " + line + " " + repr(sorted(actual)))

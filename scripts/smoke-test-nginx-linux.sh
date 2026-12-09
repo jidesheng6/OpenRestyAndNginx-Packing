@@ -4,6 +4,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+source "$SCRIPT_DIR/nginx-artifact-names.sh"
 DIST_DIR="${DIST_DIR:-$REPO_ROOT/dist}"
 ARCH="${ARCH:-$(uname -m)}"
 VERSION="${VERSION:?VERSION is required}"
@@ -24,9 +25,9 @@ case "$ARCH" in
     ;;
 esac
 
-RPM_FILE="$DIST_DIR/nginx-$VERSION-1.$ARCH.rpm"
-DEB_FILE="$DIST_DIR/nginx_$VERSION-1_$DEB_ARCH.deb"
-TAR_FILE="$DIST_DIR/nginx-$VERSION-linux-$ARCH.tar.gz"
+RPM_FILE="$DIST_DIR/$NGINX_ARTIFACT_PREFIX-$VERSION-1.$ARCH.rpm"
+DEB_FILE="$DIST_DIR/$NGINX_ARTIFACT_PREFIX-$VERSION-1_$DEB_ARCH.deb"
+TAR_FILE="$DIST_DIR/$NGINX_ARTIFACT_PREFIX-$VERSION-linux-$ARCH.tar.gz"
 
 for file in "$RPM_FILE" "$DEB_FILE" "$TAR_FILE"; do
   if [ ! -f "$file" ]; then

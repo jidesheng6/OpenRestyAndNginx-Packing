@@ -7,6 +7,10 @@ on:
         description: Nginx version (empty defaults to 1.31.10)
         type: string
         default: ""
+      channel:
+        description: Explicit Nginx product line
+        type: string
+        default: mainline
       target_profile:
         description: UOS 2.34 or experimental Kylin 2.28 (different loaders and libc SONAMEs)
         type: string
@@ -36,9 +40,14 @@ jobs:
           PROFILE: ${{ inputs.target_profile }}
           VERSION: ${{ inputs.version }}
           JOBS: ${{ inputs.jobs }}
+          CHANNEL: ${{ inputs.channel }}
           APPLICATION_ARTIFACT: ${{ inputs.application_artifact_name }}
         run: |
           set -euo pipefail
+          case "$CHANNEL" in mainline|stable) ;; *) echo 'Invalid Nginx channel' >&2; exit 2 ;; esac
+          if [ "$CHANNEL" = stable ] && [ -z "$VERSION" ]; then
+            echo 'An explicit version is required for the stable channel' >&2; exit 2
+          fi
           VERSION=${VERSION:-1.31.10}
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid Nginx version' >&2; exit 2; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -78,6 +87,7 @@ jobs:
           JOBS: ${{ inputs.jobs }}
           TARGET_PROFILE: ${{ matrix.profile }}
           NGINX_VERSION: ${{ needs.plan.outputs.version }}
+          NGINX_CHANNEL: ${{ inputs.channel }}
         run: |
           set -euo pipefail
           bash scripts/sw64-toolchain/build-release.sh 2>&1 | tee dist/sw64-toolchain/release-build.log
@@ -103,7 +113,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: FAILED-logs-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: FAILED-logs-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-toolchain/configure-logs/
           retention-days: 7
           if-no-files-found: warn
@@ -119,7 +129,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.application_artifact_name || format('nginx-packages-{0}-{1}-{2}-{3}', matrix.profile, needs.plan.outputs.version, github.run_id, github.run_attempt) }}
+          name: ${{ inputs.application_artifact_name || format('nginx-packages-{0}-{1}-{2}-{3}-{4}', matrix.profile, inputs.channel, needs.plan.outputs.version, github.run_id, github.run_attempt) }}
           path: dist/sw64-release/${{ matrix.profile }}/
           retention-days: 7
           compression-level: 0
@@ -128,7 +138,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: runtime-test-packages-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: runtime-test-packages-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-delivery/${{ matrix.profile }}/toolchain-test/
           retention-days: 7
           compression-level: 0
@@ -137,7 +147,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: cross-toolchain-sdk-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: cross-toolchain-sdk-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-delivery/${{ matrix.profile }}/sdk/
           retention-days: 7
           compression-level: 0
@@ -146,7 +156,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: toolchain-sources-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: toolchain-sources-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-delivery/${{ matrix.profile }}/sources/
           retention-days: 7
           compression-level: 0
@@ -155,7 +165,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: build-diagnostics-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: build-diagnostics-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-delivery/${{ matrix.profile }}/diagnostics/
           retention-days: 7
           compression-level: 0
@@ -178,7 +188,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: ${{ inputs.application_artifact_name || format('nginx-packages-{0}-{1}-{2}-{3}', matrix.profile, needs.plan.outputs.version, github.run_id, github.run_attempt) }}
+          name: ${{ inputs.application_artifact_name || format('nginx-packages-{0}-{1}-{2}-{3}-{4}', matrix.profile, inputs.channel, needs.plan.outputs.version, github.run_id, github.run_attempt) }}
           path: release-files
       - name: Verify transferred assets
         working-directory: release-files
@@ -190,9 +200,10 @@ jobs:
           SOURCE_COMMIT: ${{ github.sha }}
           PROFILE: ${{ matrix.profile }}
           VERSION: ${{ needs.plan.outputs.version }}
+          CHANNEL: ${{ inputs.channel }}
         run: |
           set -euo pipefail
-          tag="nginx-$VERSION-sw64-$PROFILE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          tag="nginx-$CHANNEL-$VERSION-sw64-$PROFILE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           cat > notes.md <<'NOTES'
           Nginx SW64 packages from the shared mainline Linux build and packaging templates.
           Target profile is identified by the release tag; current CPU configuration is sw6b.
@@ -205,7 +216,7 @@ jobs:
           gh release create "$tag" --target "$SOURCE_COMMIT" \
             --title "Nginx $VERSION SW64 $PROFILE" \
             --notes-file notes.md --prerelease --latest=false \
-            "release-files/nginx-$VERSION-1.sw_64.rpm" \
-            "release-files/nginx-$VERSION-linux-sw64.tar.gz" \
-            "release-files/nginx_${VERSION}-1_sw64.deb" \
+            "release-files/nginx-$CHANNEL-$VERSION-1.sw_64.rpm" \
+            "release-files/nginx-$CHANNEL-$VERSION-linux-sw64.tar.gz" \
+            "release-files/nginx-$CHANNEL-${VERSION}-1_sw64.deb" \
             release-files/SHA256SUMS

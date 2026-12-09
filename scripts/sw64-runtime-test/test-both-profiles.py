@@ -31,7 +31,9 @@ NGINX = "nginx-1.31.10-linux-sw64.tar.gz"
 MAX_SIZE = 128 * 1024 * 1024
 
 
-def input_folder(folder: Path, profile: str, kind: str, temp: Path) -> Path:
+def input_folder(
+    folder: Path, profile: str, kind: str, temp: Path, archive_name: Optional[str] = None
+) -> Path:
     """Resolve a prepared profile directory or safely read its Artifact ZIP."""
     if folder.is_dir():
         return folder
@@ -43,7 +45,7 @@ def input_folder(folder: Path, profile: str, kind: str, temp: Path) -> Path:
         )
     dest = temp / "input"
     dest.mkdir()
-    wanted = {RUNTIME if kind == "runtime" else NGINX, "SHA256SUMS"}
+    wanted = {archive_name or (RUNTIME if kind == "runtime" else NGINX), "SHA256SUMS"}
     found = set()
     with zipfile.ZipFile(str(candidates[0])) as archive:
         if len(archive.infolist()) > 1000:

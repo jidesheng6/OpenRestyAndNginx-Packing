@@ -13,6 +13,20 @@ TRIPLET = TARGET["triplet"]
 PROFILES = {name: entry["loader"] for name, entry in TARGET["profiles"].items()}
 
 
+def nginx_packages(version: str, channel: str) -> dict:
+    """Return distinct release file names for an explicitly selected product line."""
+    if channel not in ("mainline", "stable"):
+        raise ValueError("NGINX_CHANNEL must be mainline or stable")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        raise ValueError("Invalid Nginx version: " + version)
+    prefix = "nginx-" + channel + "-" + version
+    return {
+        "rpm": prefix + "-1." + RPM_ARCH + ".rpm",
+        "deb": prefix + "-1_" + DEB_ARCH + ".deb",
+        "tar": prefix + "-linux-" + TARGET["name"] + ".tar.gz",
+    }
+
+
 def check_elf(path: Path, loader: Optional[str], profile: Optional[str] = None) -> None:
     """Reject wrong architectures, interpreters and excessive symbol versions."""
     data = path.read_bytes()

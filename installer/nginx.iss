@@ -1,7 +1,13 @@
 ; nginx Windows installer.
-; Compile with: ISCC.exe /DAppVersion=1.31.10 installer\nginx.iss
+; Compile with: ISCC.exe /DAppVersion=1.31.10 /DChannel=mainline installer\nginx.iss
 #ifndef AppVersion
   #define AppVersion "0.0.0"
+#endif
+#ifndef Channel
+  #error Channel must be provided: /DChannel=mainline or /DChannel=stable
+#endif
+#if (Channel != "mainline") && (Channel != "stable")
+  #error Channel must be mainline or stable
 #endif
 
 #define AppName "nginx"
@@ -30,7 +36,7 @@ DisableProgramGroupPage=yes
 LicenseFile=assets\license-MIT.txt
 SetupIconFile=assets\openresty.ico
 OutputDir=Output-nginx
-OutputBaseFilename=nginx-Setup-{#AppVersion}-win64
+OutputBaseFilename=nginx-{#Channel}-Setup-{#AppVersion}-win64
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

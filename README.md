@@ -6,13 +6,13 @@
 
 ## 交付产物
 
-统一发布在 [`latest`](https://github.com/jidesheng6/OpenRestyAndNginx-Packing/releases/tag/latest) Release，文件名自带各自版本号：
+统一发布在 [`latest`](https://github.com/jidesheng6/OpenRestyAndNginx-Packing/releases/tag/latest) Release，文件名自带产品线与版本号：
 
 | 产品线 | Windows x64 | Linux |
 |---|---|---|
 | OpenResty | `OpenResty-Setup-<ver>-win64.exe` | `openresty-<ver>-1.<arch>.rpm` / `openresty_<ver>-1_<debarch>.deb` / `openresty-<ver>-linux-<arch>.tar.gz` |
-| nginx mainline | `nginx-Setup-<ver>-win64.exe` | `nginx-<ver>-1.<arch>.rpm` / `nginx_<ver>-1_<debarch>.deb` / `nginx-<ver>-linux-<arch>.tar.gz` |
-| nginx stable | 同上（stable 版本号） | 同上（stable 版本号） |
+| nginx mainline | `nginx-mainline-Setup-<ver>-win64.exe` | `nginx-mainline-<ver>-1.<arch>.rpm` / `nginx-mainline-<ver>-1_<debarch>.deb` / `nginx-mainline-<ver>-linux-<arch>.tar.gz` |
+| nginx stable | `nginx-stable-Setup-<ver>-win64.exe` | `nginx-stable-<ver>-1.<arch>.rpm` / `nginx-stable-<ver>-1_<debarch>.deb` / `nginx-stable-<ver>-linux-<arch>.tar.gz` |
 
 - `<arch>` 为 `x86_64` / `aarch64`，`<debarch>` 为 `amd64` / `arm64`。
 - 每个 Windows 安装包另有 `.sha256`；整个 Release 附 `SHA256SUMS`。
@@ -76,9 +76,10 @@ bash scripts/build-openresty.sh
 ### nginx Windows（官方 zip + Inno Setup）
 
 ```powershell
-$env:NGINX_VERSION = "1.31.10"   # 或 stable 版本号
-./scripts/stage-nginx-payload.ps1 -Version $env:NGINX_VERSION
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:NGINX_VERSION" "installer\nginx.iss"
+$env:NGINX_VERSION = "1.31.10"
+$env:NGINX_CHANNEL = "mainline" # stable 请同时指定对应版本号
+./scripts/stage-nginx-payload.ps1 -Version $env:NGINX_VERSION -Channel $env:NGINX_CHANNEL
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$env:NGINX_VERSION" "/DChannel=$env:NGINX_CHANNEL" "installer\nginx.iss"
 ```
 
 ### Linux（Docker + AlmaLinux 8）
@@ -92,9 +93,9 @@ ARCH=x86_64 OPENRESTY_VERSION=1.31.9.1 bash scripts/smoke-test-linux.sh
 
 # nginx（x86_64；aarch64 同理）
 docker run --rm -v "$PWD:/work" -w /work \
-  -e NGINX_VERSION=1.31.10 -e ARCH=x86_64 -e PKG_GOARCH=amd64 -e DIST_DIR=/work/dist \
+  -e NGINX_VERSION=1.31.10 -e NGINX_CHANNEL=mainline -e ARCH=x86_64 -e PKG_GOARCH=amd64 -e DIST_DIR=/work/dist \
   almalinux:8 bash scripts/build-nginx.sh
-ARCH=x86_64 VERSION=1.31.10 bash scripts/smoke-test-nginx-linux.sh
+ARCH=x86_64 VERSION=1.31.10 NGINX_CHANNEL=mainline bash scripts/smoke-test-nginx-linux.sh
 ```
 
 产物位于 `dist/`。
@@ -104,7 +105,7 @@ ARCH=x86_64 VERSION=1.31.10 bash scripts/smoke-test-nginx-linux.sh
 RPM：
 
 ```bash
-sudo dnf install ./openresty-1.31.9.1-1.x86_64.rpm   # 或 nginx-1.31.10-1.x86_64.rpm
+sudo dnf install ./openresty-1.31.9.1-1.x86_64.rpm   # 或 nginx-mainline-1.31.10-1.x86_64.rpm
 sudo systemctl enable --now openresty                 # nginx 则为 nginx
 curl http://127.0.0.1/healthz
 ```
@@ -151,7 +152,7 @@ curl http://127.0.0.1/healthz
 
 SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游没有 SW64 guest 目标，`tonistiigi/binfmt` 也不支持 SW64，因此 `--platform linux/sw64` 那套多架构构建对它无效。只有申威社区定制的 `qemu-system-sw64`（全系统模拟）可以运行 SW64 系统，但它需要内核、固件和镜像，不适合放进常规 CI。
 
-本项目采用**交叉编译**产出 SW64 包。每日主流程自动构建 nginx mainline/stable 并统一发布至 `latest`；独立构建时，在 Actions 手动运行 **构建 nginx SW64 安装包（手动）**，选择 `toolchain_source`：
+本项目采用**交叉编译**产出 SW64 包。每日主流程自动构建 nginx mainline/stable 并统一发布至 `latest`；独立构建时，在 Actions 手动运行 **构建 nginx SW64 安装包（手动）**，明确选择 `channel`（mainline / stable）及对应版本，再选择 `toolchain_source`：
 
 - `source`（默认）：从公开源码构建工具链，无需配置下载地址。`target_profile` 支持 `uos-glibc234`、`kylin-glibc228` 或 `both`；调用同一 `build-nginx.sh` 和 Linux 打包模板，详见 [Actions 说明](docs/SW64.md)。
 - `external`：使用已有申威交叉工具链（含 gcc 与 sysroot），在仓库 **Settings → Secrets and variables → Actions** 配置：
@@ -159,7 +160,7 @@ SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游�
 - Variables：`SW64_TOOLCHAIN_URL`（工具链 tar.gz 地址）、`SW64_TOOLCHAIN_PREFIX`（本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu-`）、`SW64_SYSROOT_REL`（sysroot 在解压目录中的相对路径，本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu/sysroot`）
 - Secret（可选）：`SW64_TOOLCHAIN_TOKEN`（下载工具链所需 token）
 
-产物默认保存为 Artifact。勾选 `publish_release` 后，`source` 模式发布按 ABI 区分的 prerelease，`external` 模式将产物追加到 `latest` Release。应用包使用 `nginx-<ver>-1.sw_64.rpm`、`nginx_<ver>-1_sw64.deb` 和 `nginx-<ver>-linux-sw64.tar.gz` 命名；SDK、源码和日志分别保存。
+产物默认保存为 Artifact。勾选 `publish_release` 后，`source` 模式发布按 ABI 区分的 prerelease，`external` 模式将产物追加到 `latest` Release。应用包使用 `nginx-<channel>-<ver>-1.sw_64.rpm`、`nginx-<channel>-<ver>-1_sw64.deb` 和 `nginx-<channel>-<ver>-linux-sw64.tar.gz` 命名；SDK、源码和日志分别保存。
 
 本地构建步骤（有工具链的环境，对应 `external` 模式）：
 
@@ -167,7 +168,7 @@ SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游�
 # 交叉编译打包
 docker run --rm \
   -v "$PWD:/work" -v /path/to/sw64-toolchain:/opt/sw64-toolchain:ro -w /work \
-  -e NGINX_VERSION=1.31.10 -e ARCH=sw64 \
+  -e NGINX_VERSION=1.31.10 -e NGINX_CHANNEL=mainline -e ARCH=sw64 \
   -e CROSS_COMPILE=sw_64-sunway-linux-gnu- \
   -e SW64_SYSROOT=/opt/sw64-toolchain/sw_64-sunway-linux-gnu/sysroot \
   -e "PATH=/opt/sw64-toolchain/bin:$PATH" \

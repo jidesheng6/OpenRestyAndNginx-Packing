@@ -23,6 +23,7 @@ jobs:
     uses: ./.github/workflows/build-sw64-toolchain.yml
     with:
       version: ${{ matrix.version }}
+      channel: ${{ matrix.line }}
       target_profile: uos-glibc234
       jobs: "4"
       publish_release: false

@@ -16,6 +16,30 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @unittest.skipUnless(platform.system() == "Linux", "Actual process execution requires Linux")
 class Execution(unittest.TestCase):
+    def test_explicit_shell_channel_rejects_missing_or_unknown_values(self):
+        helper = ROOT / "scripts/nginx-artifact-names.sh"
+        command = [
+            "bash",
+            "-c",
+            'source "$1"; printf "%s" "$NGINX_ARTIFACT_PREFIX"',
+            "naming-check",
+            str(helper),
+        ]
+        for channel in ("mainline", "stable"):
+            result = subprocess.run(
+                command,
+                env=dict(os.environ, NGINX_CHANNEL=channel),
+                text=True,
+                capture_output=True,
+                check=True,
+            )
+            self.assertEqual(result.stdout, "nginx-" + channel)
+        for channel in ("", "other"):
+            result = subprocess.run(
+                command, env=dict(os.environ, NGINX_CHANNEL=channel), capture_output=True
+            )
+            self.assertNotEqual(result.returncode, 0)
+
     def test_real_nfpm_mainline_packages_and_metadata(self):
         path = ROOT / "scripts/sw64-toolchain/verify-release.py"
         spec = importlib.util.spec_from_file_location("release_check", path)
@@ -49,8 +73,8 @@ class Execution(unittest.TestCase):
                 VERSION="1.31.10",
             )
             for packager, name in (
-                ("rpm", "nginx-1.31.10-1.sw_64.rpm"),
-                ("deb", "nginx_1.31.10-1_sw64.deb"),
+                ("rpm", "nginx-mainline-1.31.10-1.sw_64.rpm"),
+                ("deb", "nginx-mainline-1.31.10-1_sw64.deb"),
             ):
                 subprocess.run(
                     [
@@ -68,13 +92,18 @@ class Execution(unittest.TestCase):
                     check=True,
                 )
             arch = subprocess.check_output(
-                ["dpkg-deb", "--field", str(temp / "nginx_1.31.10-1_sw64.deb"), "Architecture"],
+                [
+                    "dpkg-deb",
+                    "--field",
+                    str(temp / "nginx-mainline-1.31.10-1_sw64.deb"),
+                    "Architecture",
+                ],
                 text=True,
             ).strip()
             self.assertEqual(arch, "sw64")
-            with tarfile.open(temp / "nginx-1.31.10-linux-sw64.tar.gz", "w:gz") as archive:
+            with tarfile.open(temp / "nginx-mainline-1.31.10-linux-sw64.tar.gz", "w:gz") as archive:
                 archive.add(build / "portable/nginx", arcname="nginx")
-            verifier.check(temp, build, "1.31.10")
+            verifier.check(temp, build, "1.31.10", "mainline")
 
     def test_real_rpm_transaction_with_private_database(self):
         path = ROOT / "scripts/sw64-runtime-test/test-rpm-profiles.py"

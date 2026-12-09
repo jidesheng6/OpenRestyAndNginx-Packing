@@ -14,7 +14,7 @@ from typing import Any, Dict
 
 COMMON = Path(__file__).resolve().parents[1] / "sw64-common"
 sys.path.insert(0, str(COMMON))
-from sw64_support import DEB_ARCH, RPM_ARCH
+from sw64_support import DEB_ARCH, RPM_ARCH, nginx_packages
 
 
 def tree(root: Path) -> Dict[str, Any]:
@@ -103,11 +103,10 @@ def deb_entries(path: Path, section: str = "data.tar") -> Dict[str, Any]:
     raise ValueError("DEB archive missing: " + section)
 
 
-def check(dist: Path, build: Path, version: str) -> None:
+def check(dist: Path, build: Path, version: str, channel: str) -> None:
     """Validate one standard package profile and clean up its owned runtime."""
-    rpm = dist / ("nginx-" + version + "-1.sw_64.rpm")
-    deb = dist / ("nginx_" + version + "-1_sw64.deb")
-    portable = dist / ("nginx-" + version + "-linux-sw64.tar.gz")
+    names = nginx_packages(version, channel)
+    rpm, deb, portable = (dist / names[kind] for kind in ("rpm", "deb", "tar"))
     expected = tree(build / "pkgroot")
     expected.update({"usr/local/nginx/conf/" + k: v for k, v in tree(build / "conf").items()})
 
@@ -173,5 +172,6 @@ if __name__ == "__main__":
     p.add_argument("--dist", required=True)
     p.add_argument("--build", required=True)
     p.add_argument("--version", required=True)
+    p.add_argument("--channel", choices=["mainline", "stable"], required=True)
     a = p.parse_args()
-    check(Path(a.dist), Path(a.build), a.version)
+    check(Path(a.dist), Path(a.build), a.version, a.channel)

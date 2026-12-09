@@ -1,0 +1,131 @@
+name: nginx Windows and native Linux packages (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      mainline:
+        type: string
+        required: true
+      stable:
+        type: string
+        required: true
+
+jobs:
+  nginx-windows:
+    name: 构建 nginx Windows（${{ matrix.line }} ${{ matrix.version }}）
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: mainline
+            version: ${{ inputs.mainline }}
+          - line: stable
+            version: ${{ inputs.stable }}
+    env:
+      VERSION: ${{ matrix.version }}
+      NGINX_CHANNEL: ${{ matrix.line }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 从官方下载 nginx/Windows 并整理载荷
+        shell: pwsh
+        id: stage
+        run: ./scripts/stage-nginx-payload.ps1 -Version $env:VERSION -Channel $env:NGINX_CHANNEL
+      - name: 安装 Inno Setup
+        shell: pwsh
+        run: |
+          $url = "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "innosetup.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer -UseBasicParsing
+          Start-Process -FilePath $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/SP-' -Wait
+      - name: 编译安装程序
+        shell: pwsh
+        run: |
+          $candidates = @("${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe", "$env:ProgramFiles\Inno Setup 6\ISCC.exe", "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe")
+          $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { throw "未找到 ISCC.exe" }
+          & $iscc "/DAppVersion=$env:VERSION" "/DChannel=${{ steps.stage.outputs.channel }}" "installer\nginx.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup 编译失败，退出代码 $LASTEXITCODE" }
+      - name: 烟测安装程序
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "installer\Output-nginx\nginx-$env:NGINX_CHANNEL-Setup-$env:VERSION-win64.exe" | Select-Object -First 1
+          if (-not $setup) { throw "未找到安装程序" }
+          ./scripts/smoke-test-nginx.ps1 -InstallerPath $setup.FullName -Port 18081
+      - name: 生成校验和
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem "installer\Output-nginx\nginx-$env:NGINX_CHANNEL-Setup-$env:VERSION-win64.exe" | Select-Object -First 1
+          $hash = (Get-FileHash $setup.FullName -Algorithm SHA256).Hash.ToLower()
+          "$hash  $($setup.Name)" | Set-Content -Path "$($setup.FullName).sha256" -Encoding ASCII
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: nginx-win-${{ matrix.line }}
+          path: |
+            installer/Output-nginx/nginx-${{ matrix.line }}-Setup-*.exe
+            installer/Output-nginx/nginx-${{ matrix.line }}-Setup-*.exe.sha256
+          if-no-files-found: error
+
+  nginx-linux:
+    name: 构建 nginx Linux ${{ matrix.arch }}（${{ matrix.line }}）
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            goarch: amd64
+            runner: ubuntu-24.04
+            platform: linux/amd64
+            line: mainline
+            version: ${{ inputs.mainline }}
+          - arch: aarch64
+            goarch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            line: mainline
+            version: ${{ inputs.mainline }}
+          - arch: x86_64
+            goarch: amd64
+            runner: ubuntu-24.04
+            platform: linux/amd64
+            line: stable
+            version: ${{ inputs.stable }}
+          - arch: aarch64
+            goarch: arm64
+            runner: ubuntu-24.04-arm
+            platform: linux/arm64
+            line: stable
+            version: ${{ inputs.stable }}
+    env:
+      VERSION: ${{ matrix.version }}
+      NGINX_CHANNEL: ${{ matrix.line }}
+      ARCH: ${{ matrix.arch }}
+      PKG_GOARCH: ${{ matrix.goarch }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 缓存构建下载
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: nginx-linux-${{ matrix.arch }}-${{ hashFiles('scripts/build-nginx.sh', 'packaging/linux/nfpm-nginx.yaml') }}
+          restore-keys: nginx-linux-${{ matrix.arch }}-
+      - name: 在 AlmaLinux 8 中编译并打包
+        run: |
+          docker run --rm --platform "$PLATFORM" \
+            -v "$GITHUB_WORKSPACE:/work" -w /work \
+            -e NGINX_VERSION="$VERSION" -e NGINX_CHANNEL -e ARCH -e PKG_GOARCH -e DIST_DIR=/work/dist \
+            almalinux:8 bash scripts/build-nginx.sh
+      - name: 烟测 RPM、DEB 与绿色版
+        run: bash scripts/smoke-test-nginx-linux.sh
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: nginx-linux-${{ matrix.line }}-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+

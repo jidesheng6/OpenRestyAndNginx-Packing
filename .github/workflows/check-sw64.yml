@@ -4,12 +4,17 @@ on:
   pull_request:
     paths:
       - scripts/build-nginx.sh
+      - scripts/nginx-artifact-names.sh
+      - scripts/stage-nginx-payload.ps1
+      - scripts/smoke-test-nginx-linux.sh
+      - installer/nginx.iss
       - scripts/sw64-*/**
       - packaging/linux/nfpm-nginx-sw64.yaml
       - tests/sw64/**
       - pyproject.toml
       - .github/workflows/*sw64*.yml
       - .github/workflows/build-all.yml
+      - .github/workflows/build-nginx-native.yml
   push:
     branches: [sw64-toolchain-ci]
   workflow_dispatch:
@@ -51,7 +56,7 @@ jobs:
           python -O -m unittest discover -s tests/sw64 -v
       - name: Check shell syntax and embedded Python
         run: |
-          bash -n scripts/build-nginx.sh
+          bash -n scripts/build-nginx.sh scripts/nginx-artifact-names.sh scripts/smoke-test-nginx-linux.sh
           find scripts/sw64-toolchain scripts/sw64-runtime-test -name '*.sh' -print0 | xargs -0 -n1 bash -n
           bash -n scripts/sw64-common/sw64-cc
       - name: Upload executed test records
@@ -69,6 +74,7 @@ jobs:
     uses: ./.github/workflows/build-sw64-toolchain.yml
     with:
       version: "1.31.10"
+      channel: mainline
       target_profile: kylin-glibc228
       jobs: "4"
       publish_release: false
@@ -77,6 +83,14 @@ jobs:
     name: Mainline and stable latest release packages
     needs: python
     uses: ./.github/workflows/build-nginx-sw64-release.yml
+    with:
+      mainline: "1.31.10"
+      stable: "1.30.8"
+
+  native-packages:
+    name: Channel-named Windows and native Linux packages
+    needs: python
+    uses: ./.github/workflows/build-nginx-native.yml
     with:
       mainline: "1.31.10"
       stable: "1.30.8"

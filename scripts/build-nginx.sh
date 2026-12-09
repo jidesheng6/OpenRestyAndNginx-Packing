@@ -11,6 +11,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+source "$SCRIPT_DIR/nginx-artifact-names.sh"
 WORKSPACE="${WORKSPACE_DIR:-$REPO_ROOT}"
 ARCH="${ARCH:-$(uname -m)}"
 BUILD_ROOT="${BUILD_ROOT:-$WORKSPACE/.build/nginx-linux-$ARCH}"
@@ -303,7 +304,7 @@ VERSION="$NGINX_VERSION" ARCH="$ARCH" perl -pe '
   s/安装已成功完成/解压已完成/g;
 ' "$REPO_ROOT/installer/html/index.html" > "$PORTABLE_ROOT/html/index.html"
 
-tar -C "$PORTABLE_PARENT" -czf "$DIST_DIR/nginx-$NGINX_VERSION-linux-$ARCH.tar.gz" nginx
+tar -C "$PORTABLE_PARENT" -czf "$DIST_DIR/$NGINX_ARTIFACT_PREFIX-$NGINX_VERSION-linux-$ARCH.tar.gz" nginx
 
 echo "==> Staging RPM/DEB package root"
 mkdir -p "$PKG_ROOT/usr/local"
@@ -348,8 +349,8 @@ export PKG_ROOT CONF_DIR VERSION="$NGINX_VERSION" PKG_GOARCH
 export SW64_RPM_ARCH="${SW64_RPM_ARCH:-}" SW64_DEB_ARCH="${SW64_DEB_ARCH:-}"
 RPM_ARCH="$ARCH"
 [ "$ARCH" != sw64 ] || RPM_ARCH="$SW64_RPM_ARCH"
-RPM_FILE="$DIST_DIR/nginx-$NGINX_VERSION-1.$RPM_ARCH.rpm"
-DEB_FILE="$DIST_DIR/nginx_$NGINX_VERSION-1_$PKG_GOARCH.deb"
+RPM_FILE="$DIST_DIR/$NGINX_ARTIFACT_PREFIX-$NGINX_VERSION-1.$RPM_ARCH.rpm"
+DEB_FILE="$DIST_DIR/$NGINX_ARTIFACT_PREFIX-$NGINX_VERSION-1_$PKG_GOARCH.deb"
 
 if [ "$ARCH" = "sw64" ]; then
   NFPM_CONFIG="$BUILD_ROOT/nfpm-nginx-sw64.yaml"
@@ -365,4 +366,4 @@ fi
 )
 
 echo "==> Artifacts"
-ls -lh "$RPM_FILE" "$DEB_FILE" "$DIST_DIR/nginx-$NGINX_VERSION-linux-$ARCH.tar.gz"
+ls -lh "$RPM_FILE" "$DEB_FILE" "$DIST_DIR/$NGINX_ARTIFACT_PREFIX-$NGINX_VERSION-linux-$ARCH.tar.gz"

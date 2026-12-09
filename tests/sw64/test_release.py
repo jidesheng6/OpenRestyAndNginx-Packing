@@ -6,6 +6,7 @@ import shutil
 import tarfile
 import unittest
 import uuid
+import zipfile
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -41,6 +42,25 @@ class Checks(unittest.TestCase):
             verify.rpm_entries(path)["usr/sbin/nginx"],
             ("link", "/usr/local/nginx/sbin/nginx", 0o777),
         )
+
+    def test_channel_named_portable_extracted_from_artifact_zip(self):
+        filename = "nginx-stable-1.30.8-linux-sw64.tar.gz"
+        with zipfile.ZipFile(
+            self.root / "nginx-packages-uos-glibc234-stable-run.zip", "w"
+        ) as archive:
+            archive.writestr(filename, b"archive")
+            archive.writestr("SHA256SUMS", "manifest")
+        temp = self.root / "temp"
+        temp.mkdir()
+        folder = runtime.portable.input_folder(
+            self.root / "uos-glibc234/nginx",
+            "uos-glibc234",
+            "nginx",
+            temp,
+            archive_name=filename,
+        )
+        self.assertEqual((folder / filename).read_bytes(), b"archive")
+        self.assertEqual({p.name for p in folder.iterdir()}, {filename, "SHA256SUMS"})
 
     def tar(self, content):
         out = io.BytesIO()
@@ -105,7 +125,7 @@ class Checks(unittest.TestCase):
             patch.object(verify.subprocess, "check_output") as command,
         ):
             with self.assertRaisesRegex(ValueError, "RPM payload"):
-                verify.check(self.root, build, "1.31.10")
+                verify.check(self.root, build, "1.31.10", "mainline")
             command.assert_not_called()
 
     def test_mainline_tar_selection_and_cleanup_on_failure(self):
@@ -139,7 +159,7 @@ class Checks(unittest.TestCase):
             r = runtime.check(self.root, "uos-glibc234", self.root, "1.31.10")
             self.assertEqual(r["status"], "FAIL")
             self.assertIn("HTTPS failed", r["reason"])
-            self.assertEqual(checksum.call_args.args[1], "nginx-1.31.10-linux-sw64.tar.gz")
+            self.assertEqual(checksum.call_args.args[1], "nginx-mainline-1.31.10-linux-sw64.tar.gz")
             self.assertEqual(unpack.call_args.args[2], {"nginx/sbin/nginx": "nginx"})
             runner.close.assert_called_once()
         self.assertTrue(all(not p.exists() for p in created))

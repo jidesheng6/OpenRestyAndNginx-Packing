@@ -6,6 +6,7 @@ import importlib.util
 import json
 import os
 import platform
+import re
 import shutil
 import signal
 import socket
@@ -148,7 +149,7 @@ def features(runner: Any, binary: Path, temp: Path) -> None:
         thread.join(timeout=3)
 
 
-def check(root: Path, profile: str, report: Path, version: str) -> Any:
+def check(root: Path, profile: str, report: Path, version: str, channel: str = "mainline") -> Any:
     """Validate one standard package profile and clean up its owned runtime."""
     result = {"profile": profile, "status": "FAIL"}
     with (report / (profile + ".log")).open("w") as log:
@@ -156,10 +157,11 @@ def check(root: Path, profile: str, report: Path, version: str) -> Any:
             temp = Path(name)
             runner = portable.Runner(log, temp)
             try:
-                folder = portable.input_folder(root / profile / "nginx", profile, "nginx", temp)
-                archive = portable.verify_checksum(
-                    folder, "nginx-" + version + "-linux-sw64.tar.gz"
+                filename = "nginx-" + channel + "-" + version + "-linux-sw64.tar.gz"
+                folder = portable.input_folder(
+                    root / profile / "nginx", profile, "nginx", temp, archive_name=filename
                 )
+                archive = portable.verify_checksum(folder, filename)
                 portable.unpack_selected(archive, temp, {"nginx/sbin/nginx": "nginx"})
                 binary = temp / "nginx"
                 portable.verify_elf(binary, portable.PROFILES[profile])
@@ -179,11 +181,12 @@ def main() -> Any:
     p.add_argument("packages", type=Path)
     p.add_argument("--profile", choices=["both"] + list(portable.PROFILES), default="both")
     p.add_argument("--version", default="1.31.10")
+    p.add_argument("--channel", choices=["mainline", "stable"], default="mainline")
     a = p.parse_args()
     if platform.system() != "Linux" or platform.machine() not in ("sw64", "sw_64"):
         p.error("Run on SW64 Linux")
-    if a.version != "1.31.10":
-        p.error("This validator currently covers the qualified 1.31.10 archive names")
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", a.version):
+        p.error("Invalid Nginx version")
     import resource
 
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
@@ -196,7 +199,7 @@ def main() -> Any:
     interrupted = False
     try:
         for profile in list(portable.PROFILES) if a.profile == "both" else [a.profile]:
-            r = check(a.packages.resolve(), profile, report, a.version)
+            r = check(a.packages.resolve(), profile, report, a.version, a.channel)
             results.append(r)
             print(profile + ": " + r["status"] + " " + r.get("reason", ""), flush=True)
     except (KeyboardInterrupt, SystemExit):
