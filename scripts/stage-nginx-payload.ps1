@@ -1,5 +1,6 @@
 param(
     [Parameter(Mandatory = $true)][string]$Version,
+    [Parameter(Mandatory = $true)][ValidateSet("mainline", "stable")][string]$Channel,
     [string]$StageDir = "",
     [string]$PayloadDir = "",
     [string]$WinSWVersion = "2.13.0"
@@ -9,7 +10,7 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 $RepoRoot = Split-Path -Parent $PSScriptRoot
-if ([string]::IsNullOrWhiteSpace($StageDir)) { $StageDir = Join-Path $RepoRoot ".build/stage/nginx-$Version" }
+if ([string]::IsNullOrWhiteSpace($StageDir)) { $StageDir = Join-Path $RepoRoot ".build/stage/nginx-$Channel-$Version" }
 if ([string]::IsNullOrWhiteSpace($PayloadDir)) { $PayloadDir = Join-Path $RepoRoot "payload-nginx" }
 
 New-Item -ItemType Directory -Force -Path $StageDir | Out-Null
@@ -104,7 +105,7 @@ $ServiceXml = @"
 Copy-Item -Path (Join-Path $RepoRoot "installer\assets\license-MIT.txt") -Destination (Join-Path $PayloadDir "license-MIT.txt") -Force
 
 $VersionInfo = @"
-nginx $Version
+nginx $Channel $Version
 使用 nginx.org 官方 Windows 二进制。
 构建时间：$((Get-Date).ToUniversalTime().ToString("yyyy-MM-dd HH:mm:ss")) UTC
 "@
@@ -113,3 +114,6 @@ nginx $Version
 $files = Get-ChildItem -Path $PayloadDir -Recurse -File
 $sizeMb = [math]::Round((($files | Measure-Object -Property Length -Sum).Sum / 1MB), 1)
 Write-Host "Payload ready: $($files.Count) files, $sizeMb MB -> $PayloadDir"
+if ($env:GITHUB_OUTPUT) {
+    "channel=$Channel" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+}

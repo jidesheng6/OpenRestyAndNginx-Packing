@@ -1,0 +1,47 @@
+From be59fcdbd80538828613b78b76e3813d46748ab9 Mon Sep 17 00:00:00 2001
+From: wangy <wangy@example.com>
+Date: Wed, 14 May 2025 18:56:45 +0800
+Subject: [PATCH] SW_64: Change libdir from lib to lib64, and rename the
+ dynamic linker from ld-linux.so.2 to ld-linux-sw-64.so.2.
+
+---
+ gcc/config/sw_64/linux-elf.h | 2 +-
+ gcc/config/sw_64/sw_64.h     | 3 +++
+ gcc/config/sw_64/t-linux     | 4 +++-
+ 3 files changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/gcc/config/sw_64/linux-elf.h b/gcc/config/sw_64/linux-elf.h
+index 0013db73fd5..3ec5643bb1f 100644
+--- a/gcc/config/sw_64/linux-elf.h
++++ b/gcc/config/sw_64/linux-elf.h
+@@ -23,6 +23,6 @@ along with GCC; see the file COPYING3.  If not see
+ #define EXTRA_SPECS {"elf_dynamic_linker", ELF_DYNAMIC_LINKER},
+ 
+-#define GLIBC_DYNAMIC_LINKER "/lib/ld-linux.so.2"
++#define GLIBC_DYNAMIC_LINKER	"/lib64/ld-linux-sw-64.so.2"
+ #define UCLIBC_DYNAMIC_LINKER "/lib/ld-uClibc.so.0"
+ #if DEFAULT_LIBC == LIBC_UCLIBC
+ #define CHOOSE_DYNAMIC_LINKER(G, U) "%{mglibc:" G ";:" U "}"
+diff --git a/gcc/config/sw_64/sw_64.h b/gcc/config/sw_64/sw_64.h
+index e6d789ab3fd..d695eb4bacb 100644
+--- a/gcc/config/sw_64/sw_64.h
++++ b/gcc/config/sw_64/sw_64.h
+@@ -1054,3 +1054,6 @@ int enable_asan_check_stack();
+ #undef SW_64_ENABLE_FULL_ASAN
+ #define SW_64_ENABLE_ASAN 0
+ #endif
++#define STANDARD_STARTFILE_PREFIX_1 "/lib64/"
++
++#define STANDARD_STARTFILE_PREFIX_2 "/usr/lib64/"
+diff --git a/gcc/config/sw_64/t-linux b/gcc/config/sw_64/t-linux
+index d78ef47dfaf..916a3a079ad 100644
+--- a/gcc/config/sw_64/t-linux
++++ b/gcc/config/sw_64/t-linux
+@@ -1 +1,3 @@
+-MULTIARCH_DIRNAME = $(call if_multiarch,sw_64-linux-gnu)
++MULTILIB_DIRNAMES = 64
++
++MULTILIB_OSDIRNAMES = .=../lib64$(call if_multiarch,:sw_64-linux-gnu)
+-- 
+2.18.1
+

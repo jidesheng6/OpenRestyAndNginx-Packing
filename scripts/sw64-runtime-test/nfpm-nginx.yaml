@@ -1,0 +1,20 @@
+name: nginx-sw64-smoke
+arch: sw_64
+platform: linux
+version: 1.31.10
+release: "1"
+maintainer: SW64 toolchain smoke test
+description: Isolated HTTP-only Nginx runtime test for UOS sw_64.
+license: BSD-2-Clause
+rpm:
+  arch: sw_64
+depends:
+  - ${GLIBC_MIN_DEP}
+  - libgcc
+  - ${NGINX_CRYPT_DEP}
+contents:
+  - src: ${NGINX_SMOKE_ROOT}/
+    expand: true
+    type: tree
+    dst: /opt/nginx-sw64-smoke/
+

@@ -1,0 +1,100 @@
+[
+  {
+    "name": "glibc-2.28-82.ky10.sw_64.rpm",
+    "url": "https://update.cs2c.com.cn/NS/V10/V10SP1/os/adv/lic/base/sw_64/Packages/glibc-2.28-82.ky10.sw_64.rpm",
+    "sha256": "d3bba8f30914876b85b2f825f89e977d6bc91779723ac50ebd9364ceea4dad8e",
+    "checksum_type": "sha256",
+    "version": {
+      "epoch": "0",
+      "ver": "2.28",
+      "rel": "82.ky10"
+    },
+    "arch": "sw_64",
+    "bytes": 3411720,
+    "verified_against_repository_metadata": true
+  },
+  {
+    "name": "glibc-devel-2.28-82.ky10.sw_64.rpm",
+    "url": "https://update.cs2c.com.cn/NS/V10/V10SP1/os/adv/lic/base/sw_64/Packages/glibc-devel-2.28-82.ky10.sw_64.rpm",
+    "sha256": "2cb26594c1b5a5b47328c7687166372e602047b919ecfeed5c3c913a57c451af",
+    "checksum_type": "sha256",
+    "version": {
+      "epoch": "0",
+      "ver": "2.28",
+      "rel": "82.ky10"
+    },
+    "arch": "sw_64",
+    "bytes": 1017540,
+    "verified_against_repository_metadata": true
+  },
+  {
+    "name": "glibc-headers-2.28-82.ky10.sw_64.rpm",
+    "url": "https://update.cs2c.com.cn/NS/V10/V10SP1/os/adv/lic/base/sw_64/Packages/glibc-headers-2.28-82.ky10.sw_64.rpm",
+    "sha256": "a7dc09afb91c7fe85f1e26a5c00f9f481727c26f9cc270d0f6f2919d29d1f289",
+    "checksum_type": "sha256",
+    "version": {
+      "epoch": "0",
+      "ver": "2.28",
+      "rel": "82.ky10"
+    },
+    "arch": "sw_64",
+    "bytes": 472936,
+    "verified_against_repository_metadata": true
+  },
+  {
+    "name": "kernel-headers-4.19.90-25.5.v2101.ky10.sw_64.rpm",
+    "url": "https://update.cs2c.com.cn/NS/V10/V10SP1/os/adv/lic/base/sw_64/Packages/kernel-headers-4.19.90-25.5.v2101.ky10.sw_64.rpm",
+    "sha256": "e6563f0700e909a9eafe68bc5cf8eeb1d59e1f3395aa3291fe2e3f04b9864c2f",
+    "checksum_type": "sha256",
+    "version": {
+      "epoch": "0",
+      "ver": "4.19.90",
+      "rel": "25.5.v2101.ky10"
+    },
+    "arch": "sw_64",
+    "bytes": 1231324,
+    "verified_against_repository_metadata": true
+  },
+  {
+    "name": "libgcc-8.3.0-4.13.ky10.sw_64.rpm",
+    "url": "https://update.cs2c.com.cn/NS/V10/V10SP1/os/adv/lic/base/sw_64/Packages/libgcc-8.3.0-4.13.ky10.sw_64.rpm",
+    "sha256": "5f4f32050120235e974b90f7b2e5abd94dbc5b887992a5cef3a0dda9741f7b08",
+    "checksum_type": "sha256",
+    "version": {
+      "epoch": "0",
+      "ver": "8.3.0",
+      "rel": "4.13.ky10"
+    },
+    "arch": "sw_64",
+    "bytes": 59536,
+    "verified_against_repository_metadata": true
+  },
+  {
+    "name": "libxcrypt-4.4.8-4.p01.ky10.sw_64.rpm",
+    "url": "https://update.cs2c.com.cn/NS/V10/V10SP1/os/adv/lic/base/sw_64/Packages/libxcrypt-4.4.8-4.p01.ky10.sw_64.rpm",
+    "sha256": "eaae4e480cc793626d2cb14c633817acb6e976445cfaff46e1e9c1498dbdc2c0",
+    "checksum_type": "sha256",
+    "version": {
+      "epoch": "0",
+      "ver": "4.4.8",
+      "rel": "4.p01.ky10"
+    },
+    "arch": "sw_64",
+    "bytes": 131128,
+    "verified_against_repository_metadata": true
+  },
+  {
+    "name": "libxcrypt-devel-4.4.8-4.p01.ky10.sw_64.rpm",
+    "url": "https://update.cs2c.com.cn/NS/V10/V10SP1/os/adv/lic/base/sw_64/Packages/libxcrypt-devel-4.4.8-4.p01.ky10.sw_64.rpm",
+    "sha256": "29390ddeed5ea305e01b5c195cc352b76557a1da412c48a17c7e5137b4b91390",
+    "checksum_type": "sha256",
+    "version": {
+      "epoch": "0",
+      "ver": "4.4.8",
+      "rel": "4.p01.ky10"
+    },
+    "arch": "sw_64",
+    "bytes": 128480,
+    "verified_against_repository_metadata": true
+  }
+]

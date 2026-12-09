@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+sdk=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+target=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["triplet"])' "$sdk/common/target.json")
+exec "$sdk/bin/$target-gcc" -B"$sdk/$target/bin/" \
+    --sysroot="$sdk/$target/sysroot" "$@"

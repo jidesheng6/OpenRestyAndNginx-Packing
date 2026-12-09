@@ -1,0 +1,222 @@
+name: SW64 工具链与主线打包（复用）
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Nginx version (empty defaults to 1.31.10)
+        type: string
+        default: ""
+      channel:
+        description: Explicit Nginx product line
+        type: string
+        default: mainline
+      target_profile:
+        description: UOS 2.34 or experimental Kylin 2.28 (different loaders and libc SONAMEs)
+        type: string
+        default: uos-glibc234
+      publish_release:
+        description: Publish a separate experimental prerelease only after all checks pass
+        type: boolean
+        default: false
+      jobs:
+        description: Parallel compiler jobs
+        type: string
+        default: "2"
+      application_artifact_name:
+        description: Optional application artifact name for a single ABI caller
+        type: string
+        default: ""
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      profiles: ${{ steps.select.outputs.profiles }}
+      version: ${{ steps.select.outputs.version }}
+    steps:
+      - id: select
+        env:
+          PROFILE: ${{ inputs.target_profile }}
+          VERSION: ${{ inputs.version }}
+          JOBS: ${{ inputs.jobs }}
+          CHANNEL: ${{ inputs.channel }}
+          APPLICATION_ARTIFACT: ${{ inputs.application_artifact_name }}
+        run: |
+          set -euo pipefail
+          case "$CHANNEL" in mainline|stable) ;; *) echo 'Invalid Nginx channel' >&2; exit 2 ;; esac
+          if [ "$CHANNEL" = stable ] && [ -z "$VERSION" ]; then
+            echo 'An explicit version is required for the stable channel' >&2; exit 2
+          fi
+          VERSION=${VERSION:-1.31.10}
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid Nginx version' >&2; exit 2; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          case "$JOBS" in 1|2|4|8) ;; *) echo 'Invalid compiler job count' >&2; exit 2 ;; esac
+          if [ "$PROFILE" = both ] && [ -n "$APPLICATION_ARTIFACT" ]; then
+            echo 'A shared application artifact name requires a single ABI' >&2; exit 2
+          fi
+          case "$PROFILE" in
+            uos-glibc234) echo 'profiles=["uos-glibc234"]' >> "$GITHUB_OUTPUT" ;;
+            kylin-glibc228) echo 'profiles=["kylin-glibc228"]' >> "$GITHUB_OUTPUT" ;;
+            both) echo 'profiles=["uos-glibc234","kylin-glibc228"]' >> "$GITHUB_OUTPUT" ;;
+            *) exit 2 ;;
+          esac
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.profiles) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record disk space
+        run: df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP"
+      - name: Build toolchain and isolated Nginx packages
+        env:
+          JOBS: ${{ inputs.jobs }}
+          TARGET_PROFILE: ${{ matrix.profile }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/sw64-toolchain
+          bash scripts/sw64-toolchain/build.sh 2>&1 | tee dist/sw64-toolchain/build.log
+      - name: Build Nginx with mainline Linux packaging
+        env:
+          JOBS: ${{ inputs.jobs }}
+          TARGET_PROFILE: ${{ matrix.profile }}
+          NGINX_VERSION: ${{ needs.plan.outputs.version }}
+          NGINX_CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          bash scripts/sw64-toolchain/build-release.sh 2>&1 | tee dist/sw64-toolchain/release-build.log
+      - name: Save configure logs after failure
+        if: failure()
+        run: |
+          mkdir -p dist/sw64-toolchain/configure-logs
+          if [ -d "$RUNNER_TEMP/sw64-toolchain-build" ]; then
+            sudo find "$RUNNER_TEMP/sw64-toolchain-build" -type f -name config.log -print0 |
+              while IFS= read -r -d '' file; do
+                name=$(printf '%s' "$file" | tr '/' '_')
+                sudo cp "$file" "dist/sw64-toolchain/configure-logs/$name"
+              done
+          fi
+          cp dist/sw64-toolchain/build.log dist/sw64-toolchain/configure-logs/build.log || true
+          if [ -f dist/sw64-toolchain/release-build.log ]; then
+            cp dist/sw64-toolchain/release-build.log dist/sw64-toolchain/configure-logs/
+          fi
+          for file in dist/sw64-toolchain/nginx-auto-config.h dist/sw64-toolchain/nginx-autoconf.log dist/sw64-toolchain/VALIDATION-STATUS.txt; do
+            if [ -f "$file" ]; then cp "$file" dist/sw64-toolchain/configure-logs/; fi
+          done
+      - name: Upload failure diagnostics only
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FAILED-logs-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/sw64-toolchain/configure-logs/
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Separate application and development artifacts
+        if: success()
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          python3 scripts/sw64-runtime-test/prepare-delivery.py \
+            --raw dist/sw64-toolchain \
+            --destination "dist/sw64-delivery/$PROFILE" --profile "$PROFILE"
+      - name: Upload nginx-packages
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.application_artifact_name || format('nginx-packages-{0}-{1}-{2}-{3}-{4}', matrix.profile, inputs.channel, needs.plan.outputs.version, github.run_id, github.run_attempt) }}
+          path: dist/sw64-release/${{ matrix.profile }}/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload runtime-test-packages
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: runtime-test-packages-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/sw64-delivery/${{ matrix.profile }}/toolchain-test/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload cross-toolchain-sdk
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cross-toolchain-sdk-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/sw64-delivery/${{ matrix.profile }}/sdk/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload toolchain-sources
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: toolchain-sources-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/sw64-delivery/${{ matrix.profile }}/sources/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Upload build-diagnostics
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-diagnostics-${{ matrix.profile }}-${{ inputs.channel }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: dist/sw64-delivery/${{ matrix.profile }}/diagnostics/
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - name: Summary
+        if: success()
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          echo "$PROFILE: relocated SDK and shared mainline RPM/DEB/tar payload checks passed." >> "$GITHUB_STEP_SUMMARY"
+          echo "Full-module target runtime: NOT RUN. PCRE2 JIT and optional xslt/image_filter excluded." >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: [plan, build]
+    if: inputs.publish_release
+    strategy:
+      matrix:
+        profile: ${{ fromJSON(needs.plan.outputs.profiles) }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.application_artifact_name || format('nginx-packages-{0}-{1}-{2}-{3}-{4}', matrix.profile, inputs.channel, needs.plan.outputs.version, github.run_id, github.run_attempt) }}
+          path: release-files
+      - name: Verify transferred assets
+        working-directory: release-files
+        run: sha256sum -c SHA256SUMS
+      - name: Create a separate experimental prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SOURCE_COMMIT: ${{ github.sha }}
+          PROFILE: ${{ matrix.profile }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          tag="nginx-$CHANNEL-$VERSION-sw64-$PROFILE-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          cat > notes.md <<'NOTES'
+          Nginx SW64 packages from the shared mainline Linux build and packaging templates.
+          Target profile is identified by the release tag; current CPU configuration is sw6b.
+          Cross-build and package checks passed; target hardware execution is NOT verified.
+          UOS 2.34 and legacy Kylin 2.28 have different loaders and libc SONAMEs. Do not mix assets.
+          RPM/DEB install the nginx package, mainline /usr/local/nginx paths and service hooks.
+          PCRE2 JIT and optional xslt/image_filter modules are excluded for SW64.
+          Validate the portable package before installing over an existing nginx installation.
+          NOTES
+          gh release create "$tag" --target "$SOURCE_COMMIT" \
+            --title "Nginx $VERSION SW64 $PROFILE" \
+            --notes-file notes.md --prerelease --latest=false \
+            "release-files/nginx-$CHANNEL-$VERSION-1.sw_64.rpm" \
+            "release-files/nginx-$CHANNEL-$VERSION-linux-sw64.tar.gz" \
+            "release-files/nginx-$CHANNEL-${VERSION}-1_sw64.deb" \
+            release-files/SHA256SUMS

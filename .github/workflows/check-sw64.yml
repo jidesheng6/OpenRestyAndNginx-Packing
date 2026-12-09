@@ -1,0 +1,96 @@
+name: SW64 PR checks
+
+on:
+  pull_request:
+    paths:
+      - scripts/build-nginx.sh
+      - scripts/nginx-artifact-names.sh
+      - scripts/stage-nginx-payload.ps1
+      - scripts/smoke-test-nginx-linux.sh
+      - installer/nginx.iss
+      - scripts/sw64-*/**
+      - packaging/linux/nfpm-nginx-sw64.yaml
+      - tests/sw64/**
+      - pyproject.toml
+      - .github/workflows/*sw64*.yml
+      - .github/workflows/build-all.yml
+      - .github/workflows/build-nginx-native.yml
+  push:
+    branches: [sw64-toolchain-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sw64-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python lint and executed validation regressions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install host-only regression tools
+        run: |
+          python -m pip install ruff==0.14.10
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx openssl gcc rpm
+          # Prevent host Nginx from occupying ports; feature tests start their own child.
+          sudo systemctl stop nginx || true
+          mkdir -p "$RUNNER_TEMP/nfpm"
+          curl -fL --retry 3 https://github.com/goreleaser/nfpm/releases/download/v2.49.0/nfpm_2.49.0_Linux_x86_64.tar.gz -o "$RUNNER_TEMP/nfpm/archive.tar.gz"
+          echo "2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7  $RUNNER_TEMP/nfpm/archive.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/nfpm/archive.tar.gz" -C "$RUNNER_TEMP/nfpm" nfpm
+          echo "$RUNNER_TEMP/nfpm" >> "$GITHUB_PATH"
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: Execute regression suite (also in optimized mode)
+        run: |
+          python -m unittest discover -s tests/sw64 -v
+          python -O -m unittest discover -s tests/sw64 -v
+      - name: Check shell syntax and embedded Python
+        run: |
+          bash -n scripts/build-nginx.sh scripts/nginx-artifact-names.sh scripts/smoke-test-nginx-linux.sh
+          find scripts/sw64-toolchain scripts/sw64-runtime-test -name '*.sh' -print0 | xargs -0 -n1 bash -n
+          bash -n scripts/sw64-common/sw64-cc
+      - name: Upload executed test records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sw64-script-regressions-${{ github.run_id }}
+          path: .test-output/
+          include-hidden-files: true
+          retention-days: 7
+
+  cross-build:
+    name: Legacy Kylin ABI at the PR commit
+    needs: python
+    uses: ./.github/workflows/build-sw64-toolchain.yml
+    with:
+      version: "1.31.10"
+      channel: mainline
+      target_profile: kylin-glibc228
+      jobs: "4"
+      publish_release: false
+
+  latest-packages:
+    name: Mainline and stable latest release packages
+    needs: python
+    uses: ./.github/workflows/build-nginx-sw64-release.yml
+    with:
+      mainline: "1.31.10"
+      stable: "1.30.8"
+
+  native-packages:
+    name: Channel-named Windows and native Linux packages
+    needs: python
+    uses: ./.github/workflows/build-nginx-native.yml
+    with:
+      mainline: "1.31.10"
+      stable: "1.30.8"

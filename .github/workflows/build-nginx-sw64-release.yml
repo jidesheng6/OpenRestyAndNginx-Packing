@@ -1,0 +1,46 @@
+name: nginx SW64 latest packages (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      mainline:
+        type: string
+        required: true
+      stable:
+        type: string
+        required: true
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - line: mainline
+            version: ${{ inputs.mainline }}
+          - line: stable
+            version: ${{ inputs.stable }}
+    uses: ./.github/workflows/build-sw64-toolchain.yml
+    with:
+      version: ${{ matrix.version }}
+      channel: ${{ matrix.line }}
+      target_profile: uos-glibc234
+      jobs: "4"
+      publish_release: false
+      application_artifact_name: nginx-linux-${{ matrix.line }}-sw64
+
+  verify:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: nginx-linux-*-sw64
+          path: sw64-release-artifacts
+      - name: Verify downloaded latest payloads
+        env:
+          MAINLINE: ${{ inputs.mainline }}
+          STABLE: ${{ inputs.stable }}
+        run: |
+          python3 scripts/sw64-common/verify-latest.py sw64-release-artifacts --mainline "$MAINLINE" --stable "$STABLE"

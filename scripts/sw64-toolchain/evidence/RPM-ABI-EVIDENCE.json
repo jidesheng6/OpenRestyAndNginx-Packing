@@ -1,0 +1,629 @@
+[
+  {
+    "file": "glibc-2.28-82.ky10.sw_64.rpm",
+    "name": "glibc",
+    "version": "2.28",
+    "arch": "sw_64",
+    "requires": [
+      "basesystem",
+      "config(glibc)",
+      "glibc-common",
+      "glibc-langpack",
+      "ld-linux.so.2",
+      "ld-linux.so.2(GLIBC_2.1)",
+      "ld-linux.so.2(GLIBC_2.3)",
+      "libCNS.so",
+      "libGB.so",
+      "libISOIR165.so",
+      "libJIS.so",
+      "libJISX0213.so",
+      "libKSC.so",
+      "libc.so.6.1",
+      "libc.so.6.1(GLIBC_2.0)",
+      "libc.so.6.1(GLIBC_2.1)",
+      "libc.so.6.1(GLIBC_2.1.2)",
+      "libc.so.6.1(GLIBC_2.1.3)",
+      "libc.so.6.1(GLIBC_2.2)",
+      "libc.so.6.1(GLIBC_2.25)",
+      "libc.so.6.1(GLIBC_2.27)",
+      "libc.so.6.1(GLIBC_2.3)",
+      "libc.so.6.1(GLIBC_2.3.2)",
+      "libc.so.6.1(GLIBC_2.3.3)",
+      "libc.so.6.1(GLIBC_2.3.4)",
+      "libc.so.6.1(GLIBC_2.4)",
+      "libdl.so.2.1",
+      "libdl.so.2.1(GLIBC_2.0)",
+      "libnsl.so.1.1",
+      "libnsl.so.1.1(GLIBC_2.0)",
+      "libnsl.so.1.1(GLIBC_2.1)",
+      "libnss_files.so.2",
+      "libpthread.so.0",
+      "libpthread.so.0(GLIBC_2.0)",
+      "libpthread.so.0(GLIBC_2.1)",
+      "libpthread.so.0(GLIBC_2.3.2)",
+      "libpthread.so.0(GLIBC_2.3.3)",
+      "libresolv.so.2.1",
+      "libresolv.so.2.1(GLIBC_2.0)",
+      "libresolv.so.2.1(GLIBC_2.2)",
+      "rpmlib(BuiltinLuaScripts)",
+      "rpmlib(CompressedFileNames)",
+      "rpmlib(FileDigests)",
+      "rpmlib(PartialHardlinkSets)",
+      "rpmlib(PayloadFilesHavePrefix)",
+      "rpmlib(PayloadIsXz)"
+    ],
+    "provides": [
+      "bundled(gnulib)",
+      "config(glibc)",
+      "glibc",
+      "glibc(sw_64-64)",
+      "ld-linux.so.2",
+      "ld-linux.so.2(GLIBC_2.0)",
+      "ld-linux.so.2(GLIBC_2.1)",
+      "ld-linux.so.2(GLIBC_2.3)",
+      "ld-linux.so.2(GLIBC_2.4)",
+      "ldconfig",
+      "libBrokenLocale.so.1.1",
+      "libBrokenLocale.so.1.1(GLIBC_2.0)",
+      "libCNS.so",
+      "libGB.so",
+      "libISOIR165.so",
+      "libJIS.so",
+      "libJISX0213.so",
+      "libKSC.so",
+      "libSegFault.so",
+      "libanl.so.1",
+      "libanl.so.1(GLIBC_2.2.3)",
+      "libc.so.6.1",
+      "libc.so.6.1(GCC_3.0)",
+      "libc.so.6.1(GLIBC_2.0)",
+      "libc.so.6.1(GLIBC_2.1)",
+      "libc.so.6.1(GLIBC_2.1.1)",
+      "libc.so.6.1(GLIBC_2.1.2)",
+      "libc.so.6.1(GLIBC_2.1.3)",
+      "libc.so.6.1(GLIBC_2.1.4)",
+      "libc.so.6.1(GLIBC_2.10)",
+      "libc.so.6.1(GLIBC_2.11)",
+      "libc.so.6.1(GLIBC_2.12)",
+      "libc.so.6.1(GLIBC_2.13)",
+      "libc.so.6.1(GLIBC_2.14)",
+      "libc.so.6.1(GLIBC_2.15)",
+      "libc.so.6.1(GLIBC_2.16)",
+      "libc.so.6.1(GLIBC_2.17)",
+      "libc.so.6.1(GLIBC_2.18)",
+      "libc.so.6.1(GLIBC_2.2)",
+      "libc.so.6.1(GLIBC_2.2.1)",
+      "libc.so.6.1(GLIBC_2.2.2)",
+      "libc.so.6.1(GLIBC_2.2.3)",
+      "libc.so.6.1(GLIBC_2.2.4)",
+      "libc.so.6.1(GLIBC_2.2.6)",
+      "libc.so.6.1(GLIBC_2.22)",
+      "libc.so.6.1(GLIBC_2.23)",
+      "libc.so.6.1(GLIBC_2.24)",
+      "libc.so.6.1(GLIBC_2.25)",
+      "libc.so.6.1(GLIBC_2.26)",
+      "libc.so.6.1(GLIBC_2.27)",
+      "libc.so.6.1(GLIBC_2.28)",
+      "libc.so.6.1(GLIBC_2.3)",
+      "libc.so.6.1(GLIBC_2.3.2)",
+      "libc.so.6.1(GLIBC_2.3.3)",
+      "libc.so.6.1(GLIBC_2.3.4)",
+      "libc.so.6.1(GLIBC_2.4)",
+      "libc.so.6.1(GLIBC_2.5)",
+      "libc.so.6.1(GLIBC_2.6)",
+      "libc.so.6.1(GLIBC_2.7)",
+      "libc.so.6.1(GLIBC_2.8)",
+      "libc.so.6.1(GLIBC_2.9)",
+      "libcrypt.so.1.1",
+      "libcrypt.so.1.1(GLIBC_2.0)",
+      "libdl.so.2.1",
+      "libdl.so.2.1(GLIBC_2.0)",
+      "libdl.so.2.1(GLIBC_2.1)",
+      "libdl.so.2.1(GLIBC_2.3.3)",
+      "libdl.so.2.1(GLIBC_2.3.4)",
+      "libm.so.6.1",
+      "libm.so.6.1(GLIBC_2.0)",
+      "libm.so.6.1(GLIBC_2.1)",
+      "libm.so.6.1(GLIBC_2.15)",
+      "libm.so.6.1(GLIBC_2.18)",
+      "libm.so.6.1(GLIBC_2.2)",
+      "libm.so.6.1(GLIBC_2.23)",
+      "libm.so.6.1(GLIBC_2.24)",
+      "libm.so.6.1(GLIBC_2.25)",
+      "libm.so.6.1(GLIBC_2.27)",
+      "libm.so.6.1(GLIBC_2.28)",
+      "libm.so.6.1(GLIBC_2.3.4)",
+      "libm.so.6.1(GLIBC_2.4)",
+      "libmemusage.so",
+      "libnss_compat.so.2",
+      "libnss_dns.so.2",
+      "libnss_files.so.2",
+      "libnss_nis.so.2",
+      "libnss_nisplus.so.2",
+      "libpcprofile.so",
+      "libpthread.so.0",
+      "libpthread.so.0(GLIBC_2.0)",
+      "libpthread.so.0(GLIBC_2.1)",
+      "libpthread.so.0(GLIBC_2.1.1)",
+      "libpthread.so.0(GLIBC_2.1.2)",
+      "libpthread.so.0(GLIBC_2.11)",
+      "libpthread.so.0(GLIBC_2.12)",
+      "libpthread.so.0(GLIBC_2.18)",
+      "libpthread.so.0(GLIBC_2.2)",
+      "libpthread.so.0(GLIBC_2.2.3)",
+      "libpthread.so.0(GLIBC_2.2.6)",
+      "libpthread.so.0(GLIBC_2.28)",
+      "libpthread.so.0(GLIBC_2.3.2)",
+      "libpthread.so.0(GLIBC_2.3.3)",
+      "libpthread.so.0(GLIBC_2.3.4)",
+      "libpthread.so.0(GLIBC_2.4)",
+      "libresolv.so.2.1",
+      "libresolv.so.2.1(GLIBC_2.0)",
+      "libresolv.so.2.1(GLIBC_2.2)",
+      "libresolv.so.2.1(GLIBC_2.3.2)",
+      "libresolv.so.2.1(GLIBC_2.9)",
+      "librt.so.1",
+      "librt.so.1(GLIBC_2.1)",
+      "librt.so.1(GLIBC_2.2)",
+      "librt.so.1(GLIBC_2.3)",
+      "librt.so.1(GLIBC_2.3.3)",
+      "librt.so.1(GLIBC_2.3.4)",
+      "librt.so.1(GLIBC_2.4)",
+      "librt.so.1(GLIBC_2.7)",
+      "libthread_db.so.1",
+      "libthread_db.so.1(GLIBC_2.1.3)",
+      "libthread_db.so.1(GLIBC_2.2.3)",
+      "libthread_db.so.1(GLIBC_2.3)",
+      "libthread_db.so.1(GLIBC_2.3.3)",
+      "libutil.so.1.1",
+      "libutil.so.1.1(GLIBC_2.0)",
+      "rtld(GNU_HASH)"
+    ],
+    "key_files": {
+      "lib/ld-2.28.so": {
+        "mode": "0o100755",
+        "bytes": 209384
+      },
+      "lib/ld-linux.so.2": {
+        "mode": "0o120777",
+        "bytes": 10,
+        "link": "ld-2.28.so"
+      },
+      "lib/libc-2.28.so": {
+        "mode": "0o100755",
+        "bytes": 2210144
+      },
+      "lib/libc.so.6.1": {
+        "mode": "0o120777",
+        "bytes": 12,
+        "link": "libc-2.28.so"
+      }
+    },
+    "ELF": {
+      "lib/ld-2.28.so": {
+        "machine": "0x9916",
+        "flags": "0x0",
+        "interpreter": null,
+        "needed": [],
+        "GLIBC_symbols": [
+          "GLIBC_2.0",
+          "GLIBC_2.1",
+          "GLIBC_2.3",
+          "GLIBC_2.4"
+        ]
+      },
+      "lib/libc-2.28.so": {
+        "machine": "0x9916",
+        "flags": "0x0",
+        "interpreter": "/lib/ld-linux.so.2",
+        "needed": [
+          "ld-linux.so.2"
+        ],
+        "GLIBC_symbols": [
+          "GLIBC_2.0",
+          "GLIBC_2.1",
+          "GLIBC_2.1.1",
+          "GLIBC_2.1.2",
+          "GLIBC_2.1.3",
+          "GLIBC_2.1.4",
+          "GLIBC_2.10",
+          "GLIBC_2.11",
+          "GLIBC_2.12",
+          "GLIBC_2.13",
+          "GLIBC_2.14",
+          "GLIBC_2.15",
+          "GLIBC_2.16",
+          "GLIBC_2.17",
+          "GLIBC_2.18",
+          "GLIBC_2.2",
+          "GLIBC_2.2.1",
+          "GLIBC_2.2.2",
+          "GLIBC_2.2.3",
+          "GLIBC_2.2.4",
+          "GLIBC_2.2.6",
+          "GLIBC_2.22",
+          "GLIBC_2.23",
+          "GLIBC_2.24",
+          "GLIBC_2.25",
+          "GLIBC_2.26",
+          "GLIBC_2.27",
+          "GLIBC_2.28",
+          "GLIBC_2.3",
+          "GLIBC_2.3.2",
+          "GLIBC_2.3.3",
+          "GLIBC_2.3.4",
+          "GLIBC_2.4",
+          "GLIBC_2.5",
+          "GLIBC_2.6",
+          "GLIBC_2.7",
+          "GLIBC_2.8",
+          "GLIBC_2.9"
+        ]
+      }
+    }
+  },
+  {
+    "file": "glibc-devel-2.28-82.ky10.sw_64.rpm",
+    "name": "glibc-devel",
+    "version": "2.28",
+    "arch": "sw_64",
+    "requires": [
+      "/bin/sh",
+      "/bin/sh",
+      "/sbin/install-info",
+      "glibc",
+      "glibc-headers",
+      "glibc-headers",
+      "libgcc(sw_64-64)",
+      "libxcrypt-devel(sw_64-64)",
+      "rpmlib(CompressedFileNames)",
+      "rpmlib(FileDigests)",
+      "rpmlib(PayloadFilesHavePrefix)",
+      "rpmlib(PayloadIsXz)"
+    ],
+    "provides": [
+      "glibc-devel",
+      "glibc-devel(sw_64-64)"
+    ],
+    "key_files": {
+      "usr/lib/Mcrt1.o": {
+        "mode": "0o100644",
+        "bytes": 608
+      },
+      "usr/lib/Scrt1.o": {
+        "mode": "0o100644",
+        "bytes": 2320
+      },
+      "usr/lib/crt1.o": {
+        "mode": "0o100644",
+        "bytes": 2368
+      },
+      "usr/lib/crti.o": {
+        "mode": "0o100644",
+        "bytes": 1680
+      },
+      "usr/lib/gcrt1.o": {
+        "mode": "0o100644",
+        "bytes": 3456
+      },
+      "usr/lib/libc.so": {
+        "mode": "0o100644",
+        "bytes": 241,
+        "text": "/* GNU ld script\n   Use the shared library, but some functions are only in\n   the static library, so try that secondarily.  */\nOUTPUT_FORMAT(elf64-sw_64)\nGROUP ( /lib/libc.so.6.1 /usr/lib/libc_nonshared.a  AS_NEEDED ( /lib/ld-linux.so.2 ) )\n"
+      },
+      "usr/lib/libc_nonshared.a": {
+        "mode": "0o100644",
+        "bytes": 26842
+      },
+      "usr/share/info/libc.info-1.gz": {
+        "mode": "0o100644",
+        "bytes": 76669
+      },
+      "usr/share/info/libc.info-10.gz": {
+        "mode": "0o100644",
+        "bytes": 75725
+      },
+      "usr/share/info/libc.info-11.gz": {
+        "mode": "0o100644",
+        "bytes": 73227
+      },
+      "usr/share/info/libc.info-12.gz": {
+        "mode": "0o100644",
+        "bytes": 66555
+      },
+      "usr/share/info/libc.info-13.gz": {
+        "mode": "0o100644",
+        "bytes": 82914
+      },
+      "usr/share/info/libc.info-14.gz": {
+        "mode": "0o100644",
+        "bytes": 26427
+      },
+      "usr/share/info/libc.info-15.gz": {
+        "mode": "0o100644",
+        "bytes": 65126
+      },
+      "usr/share/info/libc.info-16.gz": {
+        "mode": "0o100644",
+        "bytes": 46279
+      },
+      "usr/share/info/libc.info-17.gz": {
+        "mode": "0o100644",
+        "bytes": 16503
+      },
+      "usr/share/info/libc.info-2.gz": {
+        "mode": "0o100644",
+        "bytes": 68156
+      },
+      "usr/share/info/libc.info-3.gz": {
+        "mode": "0o100644",
+        "bytes": 73807
+      },
+      "usr/share/info/libc.info-4.gz": {
+        "mode": "0o100644",
+        "bytes": 73552
+      },
+      "usr/share/info/libc.info-5.gz": {
+        "mode": "0o100644",
+        "bytes": 68620
+      },
+      "usr/share/info/libc.info-6.gz": {
+        "mode": "0o100644",
+        "bytes": 64712
+      },
+      "usr/share/info/libc.info-7.gz": {
+        "mode": "0o100644",
+        "bytes": 70732
+      },
+      "usr/share/info/libc.info-8.gz": {
+        "mode": "0o100644",
+        "bytes": 50438
+      },
+      "usr/share/info/libc.info-9.gz": {
+        "mode": "0o100644",
+        "bytes": 64208
+      },
+      "usr/share/info/libc.info.gz": {
+        "mode": "0o100644",
+        "bytes": 21207
+      }
+    },
+    "ELF": {
+      "usr/lib/Mcrt1.o": {
+        "machine": "0x9916",
+        "flags": "0x6b8",
+        "interpreter": null,
+        "needed": [],
+        "GLIBC_symbols": []
+      },
+      "usr/lib/Scrt1.o": {
+        "machine": "0x9916",
+        "flags": "0x0",
+        "interpreter": null,
+        "needed": [],
+        "GLIBC_symbols": []
+      },
+      "usr/lib/crt1.o": {
+        "machine": "0x9916",
+        "flags": "0x0",
+        "interpreter": null,
+        "needed": [],
+        "GLIBC_symbols": []
+      },
+      "usr/lib/crti.o": {
+        "machine": "0x9916",
+        "flags": "0x6b8",
+        "interpreter": null,
+        "needed": [],
+        "GLIBC_symbols": []
+      },
+      "usr/lib/gcrt1.o": {
+        "machine": "0x9916",
+        "flags": "0x0",
+        "interpreter": null,
+        "needed": [],
+        "GLIBC_symbols": []
+      }
+    }
+  },
+  {
+    "file": "glibc-headers-2.28-82.ky10.sw_64.rpm",
+    "name": "glibc-headers",
+    "version": "2.28",
+    "arch": "sw_64",
+    "requires": [
+      "/bin/sh",
+      "glibc",
+      "kernel-headers",
+      "kernel-headers",
+      "rpmlib(CompressedFileNames)",
+      "rpmlib(FileDigests)",
+      "rpmlib(PayloadFilesHavePrefix)",
+      "rpmlib(PayloadIsXz)"
+    ],
+    "provides": [
+      "glibc-headers",
+      "glibc-headers(sw_64)",
+      "glibc-headers(sw_64-64)"
+    ],
+    "key_files": {
+      "usr/include/bits/libc-header-start.h": {
+        "mode": "0o100644",
+        "bytes": 2607,
+        "text": "/* Handle feature test macros at the start of a header.\n   Copyright (C) 2016-2018 Free Software Foundation, Inc.\n   This file is part of the GNU C Library.\n\n   The GNU C Library is free software; you can redistribute it and/or\n   modify it under the terms of the GNU Lesser General Public\n   License as published by the Free Software Foundation; either\n   version 2.1 of the License, or (at your option) any later version.\n\n   The GNU C Library is distributed in the hope that it will be useful,\n   but WITHOUT ANY WARRANTY; without even the implied warranty of\n   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU\n   Lesser General Public License for more details.\n\n   You should have received a copy of the GNU Lesser General Public\n   License along with the GNU C Library; if not, see\n   <http://www.gnu.org/licenses/>.  */\n\n/* This header is internal to glibc and should not be included outside\n   of glibc headers.  Headers including it must define\n   __GLIBC_INTERNAL_STARTING_HEADER_IMPLEMENTATION first.  This header\n   cannot have multiple include guards because ISO C feature test\n   macros depend on the definition of the macro when an affected\n   header is included, not when the first system header is\n   included.  */\n\n#ifndef __GLIBC_INTERNAL_STARTING_HEADER_IMPLEMENTATION\n# error \"Never include <bits/libc-header-start.h> directly.\"\n#endif\n\n#undef __GLIBC_INTERNAL_STARTING_HEADER_IMPLEMENTATION\n\n#include <features.h>\n\n/* ISO/IEC TR 24731-2:2010 defines the __STDC_WANT_LIB_EXT2__\n   macro.  */\n#undef __GLIBC_USE_LIB_EXT2\n#if (defined __USE_GNU\t\t\t\t\t\t\t\\\n     || (defined __STDC_WANT_LIB_EXT2__ && __STDC_WANT_LIB_EXT2__ > 0))\n# define __GLIBC_USE_LIB_EXT2 1\n#else\n# define __GLIBC_USE_LIB_EXT2 0\n#endif\n\n/* ISO/IEC TS 18661-1:2014 defines the __STDC_WANT_IEC_60559_BFP_EXT__\n   macro.  */\n#undef __GLIBC_USE_IEC_60559_BFP_EXT\n#if defined __USE_GNU || defined __STDC_WANT_IEC_60559_BFP_EXT__\n# define __GLIBC_USE_IEC_60559_BFP_EXT 1\n#else\n# define __GLIBC_USE_IEC_60559_BFP_EXT 0\n#endif\n\n/* ISO/IEC TS 18661-4:2015 defines the\n   __STDC_WANT_IEC_60559_FUNCS_EXT__ macro.  */\n#undef __GLIBC_USE_IEC_60559_FUNCS_EXT\n#if defined __USE_GNU || defined __STDC_WANT_IEC_60559_FUNCS_EXT__\n# define __GLIBC_USE_IEC_60559_FUNCS_EXT 1\n#else\n# define __GLIBC_USE_IEC_60559_FUNCS_EXT 0\n#endif\n\n/* ISO/IEC TS 18661-3:2015 defines the\n   __STDC_WANT_IEC_60559_TYPES_EXT__ macro.  */\n#undef __GLIBC_USE_IEC_60559_TYPES_EXT\n#if defined __USE_GNU || defined __STDC_WANT_IEC_60559_TYPES_EXT__\n# define __GLIBC_USE_IEC_60559_TYPES_EXT 1\n#else\n# define __GLIBC_USE_IEC_60559_TYPES_EXT 0\n#endif\n"
+      },
+      "usr/include/bits/typesizes.h": {
+        "mode": "0o100644",
+        "bytes": 2848,
+        "text": "/* bits/typesizes.h -- underlying types for *_t.  Linux/Sw64 version.\n   Copyright (C) 2002-2018 Free Software Foundation, Inc.\n   This file is part of the GNU C Library.\n\n   The GNU C Library is free software; you can redistribute it and/or\n   modify it under the terms of the GNU Lesser General Public\n   License as published by the Free Software Foundation; either\n   version 2.1 of the License, or (at your option) any later version.\n\n   The GNU C Library is distributed in the hope that it will be useful,\n   but WITHOUT ANY WARRANTY; without even the implied warranty of\n   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU\n   Lesser General Public License for more details.\n\n   You should have received a copy of the GNU Lesser General Public\n   License along with the GNU C Library.  If not, see\n   <http://www.gnu.org/licenses/>.  */\n\n#ifndef _BITS_TYPES_H\n# error \"Never include <bits/typesizes.h> directly; use <sys/types.h> instead.\"\n#endif\n\n#ifndef\t_BITS_TYPESIZES_H\n#define\t_BITS_TYPESIZES_H\t1\n\n/* See <bits/types.h> for the meaning of these macros.  This file exists so\n   that <bits/types.h> need not vary across different GNU platforms.  */\n\n#define __DEV_T_TYPE\t\t__U64_TYPE\n#define __UID_T_TYPE\t\t__U32_TYPE\n#define __GID_T_TYPE\t\t__U32_TYPE\n#define __INO_T_TYPE\t\t__U64_TYPE\n#define __INO64_T_TYPE\t\t__U64_TYPE\n#define __MODE_T_TYPE\t\t__U32_TYPE\n#define __NLINK_T_TYPE\t\t__U32_TYPE\n#define __OFF_T_TYPE\t\t__SLONGWORD_TYPE\n#define __OFF64_T_TYPE\t\t__S64_TYPE\n#define __PID_T_TYPE\t\t__S32_TYPE\n#define __RLIM_T_TYPE\t\t__ULONGWORD_TYPE\n#define __RLIM64_T_TYPE\t\t__U64_TYPE\n#define\t__BLKCNT_T_TYPE\t\t__U32_TYPE\n#define\t__BLKCNT64_T_TYPE\t__U64_TYPE\n#define\t__FSBLKCNT_T_TYPE\t__S32_TYPE\n#define\t__FSBLKCNT64_T_TYPE\t__S64_TYPE\n#define\t__FSFILCNT_T_TYPE\t__U32_TYPE\n#define\t__FSFILCNT64_T_TYPE\t__U64_TYPE\n#define\t__ID_T_TYPE\t\t__U32_TYPE\n#define __CLOCK_T_TYPE\t\t__SLONGWORD_TYPE\n#define __TIME_T_TYPE\t\t__SLONGWORD_TYPE\n#define __USECONDS_T_TYPE\t__U32_TYPE\n#define __SUSECONDS_T_TYPE\t__S64_TYPE\n#define __DADDR_T_TYPE\t\t__S32_TYPE\n#define __KEY_T_TYPE\t\t__S32_TYPE\n#define __CLOCKID_T_TYPE\t__S32_TYPE\n#define __TIMER_T_TYPE\t\tvoid *\n#define __BLKSIZE_T_TYPE\t__U32_TYPE\n#define __FSID_T_TYPE\t\tstruct { int __val[2]; }\n#define __SSIZE_T_TYPE\t\t__SWORD_TYPE\n#define __SYSCALL_SLONG_TYPE\t__SLONGWORD_TYPE\n#define __SYSCALL_ULONG_TYPE\t__ULONGWORD_TYPE\n#define __CPU_MASK_TYPE \t__ULONGWORD_TYPE\n#define __FSWORD_T_TYPE\t\t__S32_TYPE\n\n/* Tell the libc code that off_t and off64_t are actually the same type\n   for all ABI purposes, even if possibly expressed as different base types\n   for C type-checking purposes.  */\n#define __OFF_T_MATCHES_OFF64_T\t1\n\n/* And for __rlim_t and __rlim64_t.  */\n#define __RLIM_T_MATCHES_RLIM64_T 1\n\n/* Number of descriptors that can fit in an `fd_set'.  */\n#define\t__FD_SETSIZE\t\t1024\n\n\n#endif /* bits/typesizes.h */\n"
+      },
+      "usr/include/bits/wordsize.h": {
+        "mode": "0o100644",
+        "bytes": 849,
+        "text": "/* Copyright (C) 1999-2018 Free Software Foundation, Inc.\n   This file is part of the GNU C Library.\n\n   The GNU C Library is free software; you can redistribute it and/or\n   modify it under the terms of the GNU Lesser General Public\n   License as published by the Free Software Foundation; either\n   version 2.1 of the License, or (at your option) any later version.\n\n   The GNU C Library is distributed in the hope that it will be useful,\n   but WITHOUT ANY WARRANTY; without even the implied warranty of\n   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU\n   Lesser General Public License for more details.\n\n   You should have received a copy of the GNU Lesser General Public\n   License along with the GNU C Library.  If not, see\n   <http://www.gnu.org/licenses/>.  */\n\n#define __WORDSIZE\t64\n#define __WORDSIZE_TIME64_COMPAT32\t0\n"
+      },
+      "usr/include/features.h": {
+        "mode": "0o100644",
+        "bytes": 15721
+      },
+      "usr/include/gnu/libc-version.h": {
+        "mode": "0o100644",
+        "bytes": 1263,
+        "text": "/* Interface to GNU libc specific functions for version information.\n   Copyright (C) 1998-2018 Free Software Foundation, Inc.\n   This file is part of the GNU C Library.\n\n   The GNU C Library is free software; you can redistribute it and/or\n   modify it under the terms of the GNU Lesser General Public\n   License as published by the Free Software Foundation; either\n   version 2.1 of the License, or (at your option) any later version.\n\n   The GNU C Library is distributed in the hope that it will be useful,\n   but WITHOUT ANY WARRANTY; without even the implied warranty of\n   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU\n   Lesser General Public License for more details.\n\n   You should have received a copy of the GNU Lesser General Public\n   License along with the GNU C Library; if not, see\n   <http://www.gnu.org/licenses/>.  */\n\n#ifndef _GNU_LIBC_VERSION_H\n#define\t_GNU_LIBC_VERSION_H\t1\n\n#include <features.h>\n\n__BEGIN_DECLS\n\n/* Return string describing release status of currently running GNU libc.  */\nextern const char *gnu_get_libc_release (void) __THROW;\n\n/* Return string describing version of currently running GNU libc.  */\nextern const char *gnu_get_libc_version (void) __THROW;\n\n__END_DECLS\n\n#endif\t/* gnu/libc-version.h */\n"
+      }
+    },
+    "ELF": {}
+  },
+  {
+    "file": "kernel-headers-4.19.90-25.5.v2101.ky10.sw_64.rpm",
+    "name": "kernel-headers",
+    "version": "4.19.90",
+    "arch": "sw_64",
+    "requires": [
+      "rpmlib(CompressedFileNames)",
+      "rpmlib(FileDigests)",
+      "rpmlib(PayloadFilesHavePrefix)",
+      "rpmlib(PayloadIsXz)"
+    ],
+    "provides": [
+      "glibc-kernelheaders",
+      "glibc-kernheaders",
+      "kernel-headers",
+      "kernel-headers",
+      "kernel-headers(sw_64-64)"
+    ],
+    "key_files": {
+      "usr/include/linux/libc-compat.h": {
+        "mode": "0o100644",
+        "bytes": 8289
+      },
+      "usr/include/linux/version.h": {
+        "mode": "0o100644",
+        "bytes": 97,
+        "text": "#define LINUX_VERSION_CODE 267098\n#define KERNEL_VERSION(a,b,c) (((a) << 16) + ((b) << 8) + (c))\n"
+      }
+    },
+    "ELF": {}
+  },
+  {
+    "file": "libgcc-8.3.0-4.13.ky10.sw_64.rpm",
+    "name": "libgcc",
+    "version": "8.3.0",
+    "arch": "sw_64",
+    "requires": [
+      "rpmlib(BuiltinLuaScripts)",
+      "rpmlib(CompressedFileNames)",
+      "rpmlib(FileDigests)",
+      "rpmlib(PayloadFilesHavePrefix)",
+      "rpmlib(PayloadIsXz)"
+    ],
+    "provides": [
+      "libgcc",
+      "libgcc(sw_64-64)",
+      "libgcc_s.so.1",
+      "libgcc_s.so.1(GCC_3.0)",
+      "libgcc_s.so.1(GCC_3.3)",
+      "libgcc_s.so.1(GCC_3.3.1)",
+      "libgcc_s.so.1(GCC_3.4)",
+      "libgcc_s.so.1(GCC_3.4.2)",
+      "libgcc_s.so.1(GCC_3.4.4)",
+      "libgcc_s.so.1(GCC_4.0.0)",
+      "libgcc_s.so.1(GCC_4.2.0)",
+      "libgcc_s.so.1(GCC_4.3.0)",
+      "libgcc_s.so.1(GCC_4.7.0)",
+      "libgcc_s.so.1(GCC_7.0.0)",
+      "libgcc_s.so.1(GLIBC_2.0)",
+      "libssp.so.0",
+      "libssp.so.0(LIBSSP_1.0)"
+    ],
+    "key_files": {
+      "lib/libgcc_s-8.3.0-20190507.so.1": {
+        "mode": "0o100755",
+        "bytes": 69040
+      },
+      "lib/libgcc_s.so.1": {
+        "mode": "0o120777",
+        "bytes": 28,
+        "link": "libgcc_s-8.3.0-20190507.so.1"
+      },
+      "usr/lib/libgcc_s.so": {
+        "mode": "0o120777",
+        "bytes": 13,
+        "link": "libgcc_s.so.1"
+      }
+    },
+    "ELF": {
+      "lib/libgcc_s-8.3.0-20190507.so.1": {
+        "machine": "0x9916",
+        "flags": "0x0",
+        "interpreter": null,
+        "needed": [
+          "libc.so.6.1"
+        ],
+        "GLIBC_symbols": [
+          "GLIBC_2.0",
+          "GLIBC_2.1.3",
+          "GLIBC_2.2.4"
+        ]
+      }
+    }
+  },
+  {
+    "file": "libxcrypt-4.4.8-4.p01.ky10.sw_64.rpm",
+    "name": "libxcrypt",
+    "version": "4.4.8",
+    "arch": "sw_64",
+    "requires": [
+      "/sbin/ldconfig",
+      "/sbin/ldconfig",
+      "libc.so.6.1",
+      "libc.so.6.1(GLIBC_2.0)",
+      "libc.so.6.1(GLIBC_2.1.3)",
+      "libc.so.6.1(GLIBC_2.25)",
+      "libc.so.6.1(GLIBC_2.4)",
+      "rpmlib(CompressedFileNames)",
+      "rpmlib(FileDigests)",
+      "rpmlib(PayloadFilesHavePrefix)",
+      "rpmlib(PayloadIsXz)"
+    ],
+    "provides": [
+      "libcrypt.so.1",
+      "libcrypt.so.1(GLIBC_2.0)",
+      "libcrypt.so.1(XCRYPT_2.0)",
+      "libcrypt.so.1(XCRYPT_4.3)",
+      "libcrypt.so.1(XCRYPT_4.4)",
+      "libxcrypt",
+      "libxcrypt(sw_64-64)",
+      "libxcrypt-common",
+      "libxcrypt-common(sw_64-64)"
+    ],
+    "key_files": {},
+    "ELF": {}
+  },
+  {
+    "file": "libxcrypt-devel-4.4.8-4.p01.ky10.sw_64.rpm",
+    "name": "libxcrypt-devel",
+    "version": "4.4.8",
+    "arch": "sw_64",
+    "requires": [
+      "/usr/bin/pkg-config",
+      "glibc-devel",
+      "glibc-static",
+      "libxcrypt",
+      "rpmlib(CompressedFileNames)",
+      "rpmlib(FileDigests)",
+      "rpmlib(PayloadFilesHavePrefix)",
+      "rpmlib(PayloadIsXz)"
+    ],
+    "provides": [
+      "libxcrypt-devel",
+      "libxcrypt-devel(sw_64-64)",
+      "libxcrypt-static",
+      "libxcrypt-static(sw_64-64)",
+      "pkgconfig(libcrypt)",
+      "pkgconfig(libxcrypt)"
+    ],
+    "key_files": {},
+    "ELF": {}
+  }
+]
