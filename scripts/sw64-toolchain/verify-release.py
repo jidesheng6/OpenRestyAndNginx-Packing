@@ -14,7 +14,7 @@ from typing import Any, Dict
 
 COMMON = Path(__file__).resolve().parents[1] / "sw64-common"
 sys.path.insert(0, str(COMMON))
-from sw64_support import RPM_ARCH
+from sw64_support import DEB_ARCH, RPM_ARCH
 
 
 def tree(root: Path) -> Dict[str, Any]:
@@ -87,8 +87,8 @@ def rpm_entries(path: Path) -> Dict[str, Any]:
     return found
 
 
-def deb_entries(path: Path) -> Dict[str, Any]:
-    """Read the data archive from a Debian package."""
+def deb_entries(path: Path, section: str = "data.tar") -> Dict[str, Any]:
+    """Read a data or control archive from a Debian package."""
     raw = path.read_bytes()
     if raw[:8] != b"!<arch>\n":
         raise ValueError("Invalid DEB archive")
@@ -97,10 +97,10 @@ def deb_entries(path: Path) -> Dict[str, Any]:
         header = raw[offset : offset + 60]
         size = int(header[48:58])
         offset += 60
-        if header[:16].decode().strip().rstrip("/").startswith("data.tar"):
+        if header[:16].decode().strip().rstrip("/").startswith(section):
             return tar_entries(raw[offset : offset + size])
         offset += size + size % 2
-    raise ValueError("DEB data archive missing")
+    raise ValueError("DEB archive missing: " + section)
 
 
 def check(dist: Path, build: Path, version: str) -> None:
@@ -146,8 +146,16 @@ def check(dist: Path, build: Path, version: str) -> None:
             ["rpm", "-qp", "--qf", fmt, str(rpm)], universal_newlines=True
         )
 
-    if not query("%{NAME}|%{VERSION}|%{RELEASE}|%{ARCH}") == "nginx|" + version + "|1|" + RPM_ARCH:
-        raise ValueError("Validation failed")
+    identity = query("%{NAME}|%{VERSION}|%{RELEASE}|%{ARCH}")
+    expected_identity = "nginx|" + version + "|1|" + RPM_ARCH
+    if identity != expected_identity:
+        raise ValueError(
+            "RPM identity mismatch: " + repr(identity) + "; expected " + expected_identity
+        )
+    control = deb_entries(deb, "control.tar")["control"][1].decode()
+    architecture = [line for line in control.splitlines() if line.startswith("Architecture:")]
+    if architecture != ["Architecture: " + DEB_ARCH]:
+        raise ValueError("DEB architecture mismatch: " + repr(architecture))
     config = dict(
         (line.split("\t") for line in query("[%{FILENAMES}\t%{FILEFLAGS}\n]").splitlines())
     )

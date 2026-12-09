@@ -1,9 +1,12 @@
 """Execute host process and HTTP feature checks without claiming target execution."""
 
 import importlib.util
+import os
 import platform
 import shutil
 import subprocess
+import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,6 +16,66 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @unittest.skipUnless(platform.system() == "Linux", "Actual process execution requires Linux")
 class Execution(unittest.TestCase):
+    def test_real_nfpm_mainline_packages_and_metadata(self):
+        path = ROOT / "scripts/sw64-toolchain/verify-release.py"
+        spec = importlib.util.spec_from_file_location("release_check", path)
+        verifier = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(verifier)
+        self.assertIsNotNone(shutil.which("nfpm"), "CI must install the pinned nFPM")
+        with tempfile.TemporaryDirectory(prefix="sw64-ci-nfpm-") as directory:
+            temp = Path(directory)
+            build = temp / "build"
+            for name in ("pkgroot/etc", "conf", "portable/nginx/sbin"):
+                (build / name).mkdir(parents=True)
+            service = build / "pkgroot/usr/lib/systemd/system/nginx.service"
+            service.parent.mkdir(parents=True)
+            service.write_text("[Service]\nExecStart=/usr/local/nginx/sbin/nginx\n")
+            (build / "conf/nginx.conf").write_text("events {}\n")
+            (build / "portable/nginx/sbin/nginx").write_bytes(b"fixture")
+            config = temp / "nfpm.yaml"
+            subprocess.run(
+                [
+                    sys.executable,
+                    str(ROOT / "scripts/sw64-common/render-nfpm.py"),
+                    str(ROOT / "packaging/linux/nfpm-nginx-sw64.yaml"),
+                    str(config),
+                ],
+                check=True,
+            )
+            environment = dict(
+                os.environ,
+                PKG_ROOT=str(build / "pkgroot"),
+                CONF_DIR=str(build / "conf"),
+                VERSION="1.31.10",
+            )
+            for packager, name in (
+                ("rpm", "nginx-1.31.10-1.sw_64.rpm"),
+                ("deb", "nginx_1.31.10-1_sw64.deb"),
+            ):
+                subprocess.run(
+                    [
+                        "nfpm",
+                        "package",
+                        "--config",
+                        str(config),
+                        "--packager",
+                        packager,
+                        "--target",
+                        str(temp / name),
+                    ],
+                    cwd=ROOT / "packaging/linux",
+                    env=environment,
+                    check=True,
+                )
+            arch = subprocess.check_output(
+                ["dpkg-deb", "--field", str(temp / "nginx_1.31.10-1_sw64.deb"), "Architecture"],
+                text=True,
+            ).strip()
+            self.assertEqual(arch, "sw64")
+            with tarfile.open(temp / "nginx-1.31.10-linux-sw64.tar.gz", "w:gz") as archive:
+                archive.add(build / "portable/nginx", arcname="nginx")
+            verifier.check(temp, build, "1.31.10")
+
     def test_real_rpm_transaction_with_private_database(self):
         path = ROOT / "scripts/sw64-runtime-test/test-rpm-profiles.py"
         spec = importlib.util.spec_from_file_location("rpm_runtime", path)

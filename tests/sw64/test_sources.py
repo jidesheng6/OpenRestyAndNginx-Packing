@@ -104,6 +104,7 @@ class Checks(unittest.TestCase):
     def test_all_command_entry_points_offer_help(self):
         scripts = [
             "sw64-common/verify-elf.py",
+            "sw64-common/render-nfpm.py",
             "sw64-toolchain/fetch-sources.py",
             "sw64-toolchain/verify-release.py",
             "sw64-runtime-test/fetch-inputs.py",
@@ -152,6 +153,28 @@ class Checks(unittest.TestCase):
         text = (ROOT / "scripts/build-nginx.sh").read_text(encoding="utf-8")
         self.assertIn('"$SCRIPT_DIR/sw64-common/verify-elf.py"', text)
         self.assertNotIn('"$SCRIPT_DIR/sw64-runtime-test/verify-elf.py"', text)
+
+    def test_nfpm_architecture_fields_render_before_packaging(self):
+        template = ROOT / "packaging/linux/nfpm-nginx-sw64.yaml"
+        rendered = self.root / "nfpm.yaml"
+        command = [
+            sys.executable,
+            str(ROOT / "scripts/sw64-common/render-nfpm.py"),
+            str(template),
+            str(rendered),
+        ]
+        subprocess.run(command, check=True)
+        text = rendered.read_text(encoding="utf-8")
+        self.assertIn("deb:\n  arch: sw64", text)
+        self.assertIn("rpm:\n  arch: sw_64", text)
+        self.assertIn("${VERSION}", text)
+        self.assertIn("${PKG_ROOT}", text)
+        broken = self.root / "broken.yaml"
+        broken.write_text("rpm: {}", encoding="utf-8")
+        command[-2] = str(broken)
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        builder = (ROOT / "scripts/build-nginx.sh").read_text(encoding="utf-8")
+        self.assertIn('"$SCRIPT_DIR/sw64-common/render-nfpm.py"', builder)
 
 
 if __name__ == "__main__":

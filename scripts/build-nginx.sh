@@ -352,7 +352,9 @@ RPM_FILE="$DIST_DIR/nginx-$NGINX_VERSION-1.$RPM_ARCH.rpm"
 DEB_FILE="$DIST_DIR/nginx_$NGINX_VERSION-1_$PKG_GOARCH.deb"
 
 if [ "$ARCH" = "sw64" ]; then
-  NFPM_CONFIG=nfpm-nginx-sw64.yaml
+  NFPM_CONFIG="$BUILD_ROOT/nfpm-nginx-sw64.yaml"
+  python3 "$SCRIPT_DIR/sw64-common/render-nfpm.py" \
+    "$REPO_ROOT/packaging/linux/nfpm-nginx-sw64.yaml" "$NFPM_CONFIG"
 else
   NFPM_CONFIG=nfpm-nginx.yaml
 fi
