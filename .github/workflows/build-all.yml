@@ -63,11 +63,16 @@ jobs:
             if [ "$force" = "true" ]; then
               echo "检测到 force=true，强制重建。"
             else
-              # 若 latest Release 已含当前三个版本的 Windows 安装包，则跳过。
+              # Windows 与 SW64 两条 nginx 产品线均齐全时才跳过。
               names="$(gh release view latest --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' || true)"
               ok=true
               for want in "OpenResty-Setup-$openresty-win64.exe" "nginx-Setup-$mainline-win64.exe" "nginx-Setup-$stable-win64.exe"; do
                 if ! printf '%s\n' "$names" | grep -Fxq "$want"; then ok=false; fi
+              done
+              for version in "$mainline" "$stable"; do
+                for want in "nginx-$version-1.sw_64.rpm" "nginx_${version}-1_sw64.deb" "nginx-$version-linux-sw64.tar.gz"; do
+                  if ! printf '%s\n' "$names" | grep -Fxq "$want"; then ok=false; fi
+                done
               done
               if [ "$ok" = "true" ]; then
                 echo "latest Release 已包含当前全部版本，跳过构建。"
@@ -320,6 +325,15 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  nginx-sw64:
+    name: 构建 nginx SW64（mainline / stable）
+    needs: resolve
+    if: needs.resolve.outputs.build == 'true'
+    uses: ./.github/workflows/build-nginx-sw64-release.yml
+    with:
+      mainline: ${{ needs.resolve.outputs.nginx_mainline }}
+      stable: ${{ needs.resolve.outputs.nginx_stable }}
+
   release:
     name: 发布统一 latest Release
     needs:
@@ -328,6 +342,7 @@ jobs:
       - openresty-linux
       - nginx-windows
       - nginx-linux
+      - nginx-sw64
     if: needs.resolve.outputs.build == 'true'
     runs-on: ubuntu-latest
     env:
@@ -336,15 +351,33 @@ jobs:
       NGINX_STABLE: ${{ needs.resolve.outputs.nginx_stable }}
     steps:
       - uses: actions/checkout@v4
-      - name: 下载全部产物
+      - name: 下载 OpenResty 安装包
         uses: actions/download-artifact@v4
         with:
+          pattern: openresty-*
+          path: dist
+          merge-multiple: true
+      - name: 下载 nginx Windows 安装包
+        uses: actions/download-artifact@v4
+        with:
+          pattern: nginx-win-*
+          path: dist
+          merge-multiple: true
+      - name: 下载 nginx Linux 安装包（含 SW64）
+        uses: actions/download-artifact@v4
+        with:
+          pattern: nginx-linux-*
           path: dist
           merge-multiple: true
       - name: 生成 SHA256 校验和
         run: |
           set -euo pipefail
           cd dist
+          for version in "$NGINX_MAINLINE" "$NGINX_STABLE"; do
+            for file in "nginx-$version-1.sw_64.rpm" "nginx_${version}-1_sw64.deb" "nginx-$version-linux-sw64.tar.gz"; do
+              test -s "$file" || { echo "错误：缺少 SW64 产物：$file" >&2; exit 1; }
+            done
+          done
           find . -maxdepth 1 -type f ! -name '*.sha256' ! -name 'SHA256SUMS' -printf '%f\n' \
             | sort | while read -r file; do sha256sum "$file"; done > SHA256SUMS
           cat SHA256SUMS
@@ -376,7 +409,10 @@ jobs:
           - 系统包：\`sudo dnf install ./xxx.rpm\` 或 \`sudo apt install ./xxx.deb\`；绿色版解压后执行 \`./start.sh\`。
 
           ## SW64（申威）
-          - 构建脚本已预留交叉编译入口，当前 CI 未接入 SW64 runner，暂无产物。
+          - nginx mainline 与 stable：RPM、DEB、绿色版 tar.gz；随每日构建统一更新。
+          - UOS glibc 2.34 ABI，sw6b CPU；在 x86_64 runner 上交叉编译，已校验架构、依赖和包内容。
+          - 不包含 OpenResty/LuaJIT、PCRE2 JIT 或可选 xslt/image_filter；发布构建不代表本版本已完成 SW64 实机测试。
+          - 旧麒麟 glibc 2.28 ABI 通过独立手动流程构建，不与本 Release 同名产物混放。
 
           ## 校验
           - \`SHA256SUMS\` 包含所有产物的 SHA256 校验和；Windows 安装包另有 \`.sha256\` 文件。

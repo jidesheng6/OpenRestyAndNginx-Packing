@@ -9,6 +9,7 @@ on:
       - tests/sw64/**
       - pyproject.toml
       - .github/workflows/*sw64*.yml
+      - .github/workflows/build-all.yml
   push:
     branches: [sw64-toolchain-ci]
   workflow_dispatch:
@@ -63,11 +64,19 @@ jobs:
           retention-days: 7
 
   cross-build:
-    name: Both ABI profiles at the PR commit
+    name: Legacy Kylin ABI at the PR commit
     needs: python
     uses: ./.github/workflows/build-sw64-toolchain.yml
     with:
       version: "1.31.10"
-      target_profile: both
+      target_profile: kylin-glibc228
       jobs: "4"
       publish_release: false
+
+  latest-packages:
+    name: Mainline and stable latest release packages
+    needs: python
+    uses: ./.github/workflows/build-nginx-sw64-release.yml
+    with:
+      mainline: "1.31.10"
+      stable: "1.30.8"

@@ -19,10 +19,10 @@ on:
         description: Parallel compiler jobs
         type: string
         default: "2"
-
-concurrency:
-  group: sw64-toolchain-${{ github.ref }}
-  cancel-in-progress: false
+      application_artifact_name:
+        description: Optional application artifact name for a single ABI caller
+        type: string
+        default: ""
 
 jobs:
   plan:
@@ -36,12 +36,16 @@ jobs:
           PROFILE: ${{ inputs.target_profile }}
           VERSION: ${{ inputs.version }}
           JOBS: ${{ inputs.jobs }}
+          APPLICATION_ARTIFACT: ${{ inputs.application_artifact_name }}
         run: |
           set -euo pipefail
           VERSION=${VERSION:-1.31.10}
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Invalid Nginx version' >&2; exit 2; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           case "$JOBS" in 1|2|4|8) ;; *) echo 'Invalid compiler job count' >&2; exit 2 ;; esac
+          if [ "$PROFILE" = both ] && [ -n "$APPLICATION_ARTIFACT" ]; then
+            echo 'A shared application artifact name requires a single ABI' >&2; exit 2
+          fi
           case "$PROFILE" in
             uos-glibc234) echo 'profiles=["uos-glibc234"]' >> "$GITHUB_OUTPUT" ;;
             kylin-glibc228) echo 'profiles=["kylin-glibc228"]' >> "$GITHUB_OUTPUT" ;;
@@ -99,7 +103,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: FAILED-logs-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: FAILED-logs-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-toolchain/configure-logs/
           retention-days: 7
           if-no-files-found: warn
@@ -115,7 +119,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: nginx-packages-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ inputs.application_artifact_name || format('nginx-packages-{0}-{1}-{2}-{3}', matrix.profile, needs.plan.outputs.version, github.run_id, github.run_attempt) }}
           path: dist/sw64-release/${{ matrix.profile }}/
           retention-days: 7
           compression-level: 0
@@ -124,7 +128,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: runtime-test-packages-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: runtime-test-packages-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-delivery/${{ matrix.profile }}/toolchain-test/
           retention-days: 7
           compression-level: 0
@@ -133,7 +137,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: cross-toolchain-sdk-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: cross-toolchain-sdk-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-delivery/${{ matrix.profile }}/sdk/
           retention-days: 7
           compression-level: 0
@@ -142,7 +146,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: toolchain-sources-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: toolchain-sources-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-delivery/${{ matrix.profile }}/sources/
           retention-days: 7
           compression-level: 0
@@ -151,7 +155,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: build-diagnostics-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: build-diagnostics-${{ matrix.profile }}-${{ needs.plan.outputs.version }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: dist/sw64-delivery/${{ matrix.profile }}/diagnostics/
           retention-days: 7
           compression-level: 0
@@ -174,7 +178,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: nginx-packages-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: ${{ inputs.application_artifact_name || format('nginx-packages-{0}-{1}-{2}-{3}', matrix.profile, needs.plan.outputs.version, github.run_id, github.run_attempt) }}
           path: release-files
       - name: Verify transferred assets
         working-directory: release-files

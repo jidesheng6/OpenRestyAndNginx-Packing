@@ -145,13 +145,13 @@ curl http://127.0.0.1/healthz
 - Windows 安装包与 Linux 包均未做代码签名，SmartScreen 可能提示。
 - Windows 的 OpenResty `resty` 命令需要系统安装 Perl（如 Strawberry Perl）；nginx 包不需要。
 - Linux 包为自包含构建，静态库安全更新需重新发版；不替代发行版官方仓库包。
-- SW64（申威）产物需手动构建，见下方专门说明。
+- SW64（申威）nginx mainline/stable 随每日任务统一发布至 `latest`（UOS glibc 2.34 ABI）；其他 ABI 可独立手动构建。
 
 ## SW64（申威）构建说明
 
 SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游没有 SW64 guest 目标，`tonistiigi/binfmt` 也不支持 SW64，因此 `--platform linux/sw64` 那套多架构构建对它无效。只有申威社区定制的 `qemu-system-sw64`（全系统模拟）可以运行 SW64 系统，但它需要内核、固件和镜像，不适合放进常规 CI。
 
-本项目采用**交叉编译**产出 SW64 包。在 Actions 手动运行 **构建 nginx SW64 安装包（手动）**，选择 `toolchain_source`：
+本项目采用**交叉编译**产出 SW64 包。每日主流程自动构建 nginx mainline/stable 并统一发布至 `latest`；独立构建时，在 Actions 手动运行 **构建 nginx SW64 安装包（手动）**，选择 `toolchain_source`：
 
 - `source`（默认）：从公开源码构建工具链，无需配置下载地址。`target_profile` 支持 `uos-glibc234`、`kylin-glibc228` 或 `both`；调用同一 `build-nginx.sh` 和 Linux 打包模板，详见 [Actions 说明](docs/SW64.md)。
 - `external`：使用已有申威交叉工具链（含 gcc 与 sysroot），在仓库 **Settings → Secrets and variables → Actions** 配置：

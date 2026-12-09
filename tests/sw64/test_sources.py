@@ -105,6 +105,7 @@ class Checks(unittest.TestCase):
         scripts = [
             "sw64-common/verify-elf.py",
             "sw64-common/render-nfpm.py",
+            "sw64-common/verify-latest.py",
             "sw64-toolchain/fetch-sources.py",
             "sw64-toolchain/verify-release.py",
             "sw64-runtime-test/fetch-inputs.py",
