@@ -48,6 +48,8 @@ concurrency:
 
 jobs:
   build-from-source:
+    permissions:
+      contents: write
     if: inputs.toolchain_source == 'source'
     uses: ./.github/workflows/build-sw64-toolchain.yml
     with:

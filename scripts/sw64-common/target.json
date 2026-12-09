@@ -1,0 +1,11 @@
+{
+  "name": "sw64",
+  "rpm_arch": "sw_64",
+  "deb_arch": "sw64",
+  "triplet": "sw_64-sunway-linux-gnu",
+  "elf_machine": 39190,
+  "profiles": {
+    "uos-glibc234": {"loader": "/lib/ld-linux-sw-64.so.2", "glibc": [2, 34]},
+    "kylin-glibc228": {"loader": "/lib/ld-linux.so.2", "glibc": [2, 28]}
+  }
+}

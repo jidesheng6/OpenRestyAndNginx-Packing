@@ -174,8 +174,6 @@ jobs:
       matrix:
         profile: ${{ fromJSON(needs.plan.outputs.profiles) }}
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:

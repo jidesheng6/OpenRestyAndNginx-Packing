@@ -4,188 +4,296 @@
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0001-Sw64-Port-add-configure-support-for-sw64.patch",
     "sha256": "a70a4540c7bfce5bc4d6e7cb99d8baa8874b5fa3dc92dc5f422369eb44020f04",
     "bytes": 21547,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0002-Sw64-Port-add-gcc-compiler.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0002-Sw64-Port-add-gcc-compiler.patch",
     "sha256": "9f0ca731544d7e4d329263496936fbce88eaa901007b6b32ff0ae90453ccca74",
     "bytes": 744015,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0003-Sw64-Port-add-multi-prefetch-support-for-sw64.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0003-Sw64-Port-add-multi-prefetch-support-for-sw64.patch",
     "sha256": "4a688e4387053b2307be3aa83507c98c4d74dd53a1774fa6678d4680f2007d31",
     "bytes": 19377,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0004-Sw64-Port-update-gcc-testsuite-for-sw64.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0004-Sw64-Port-update-gcc-testsuite-for-sw64.patch",
     "sha256": "cf22cc3f66e05299c35876b35661722f8a261eb4dcf33d19bb60ec9f87b75ebd",
     "bytes": 58828,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0005-Sw64-Port-libatomic.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0005-Sw64-Port-libatomic.patch",
     "sha256": "88dcfa8f474fa58b0accc85acf3f4fb68320ba14edc235cfa55ea54797a140cf",
     "bytes": 719,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0006-Sw64-Port-libgcc.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0006-Sw64-Port-libgcc.patch",
     "sha256": "6cb8d6b479d3dc5d68ae4a07d1c8f44bbae80436cc0dd071c5e26651a5bd4640",
     "bytes": 14073,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0007-Sw64-Port-libffi.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0007-Sw64-Port-libffi.patch",
     "sha256": "674b92c7844b690b3d21144113f98fb499a2d22e6e4d339b6d2ca104e193f1d1",
     "bytes": 31650,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0008-Sw64-Port-libgfortran.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0008-Sw64-Port-libgfortran.patch",
     "sha256": "203e458bd1e74960b958f8d138ebb50333a8f11f428b883684ba33f0e01fa091",
     "bytes": 1736,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0009-Sw64-Port-libgo.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0009-Sw64-Port-libgo.patch",
     "sha256": "8cc9f65d9a3867dc3095154d0cf31ebc20840fd7028cf46122d49e90e2804d78",
     "bytes": 25751,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0010-Sw64-Port-libgomp.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0010-Sw64-Port-libgomp.patch",
     "sha256": "8cfd504236d3a9e236a22ab56f84639635def131c13dfda0c0b2b184afb5fa0f",
     "bytes": 5474,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0011-Sw64-Port-libitm.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0011-Sw64-Port-libitm.patch",
     "sha256": "cb507c1292291e75f452edb0c59f6b625814586a7132d4f68b219aa992ec2d5c",
     "bytes": 7542,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0012-Sw64-Port-libstdc.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0012-Sw64-Port-libstdc.patch",
     "sha256": "4349167fca3e5b05c46aacf754abca935753d0929a5cf909024d4a8fb6c5719b",
     "bytes": 455091,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0013-Sw64-Port-set-raise-FPE-when-DivbyZero-on-Sw_64.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0013-Sw64-Port-set-raise-FPE-when-DivbyZero-on-Sw_64.patch",
     "sha256": "fa9f8333ff6d92692979f6d7f2b46c8482d7172ffaf089b7702fadd645e7229c",
     "bytes": 980,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0014-Sw64-Port-add-lex-builtin-support-in-libcpp.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0014-Sw64-Port-add-lex-builtin-support-in-libcpp.patch",
     "sha256": "b300a64f4a33103917c69adb232a1abdabd5f2617809c24ea247d674afbec4fa",
     "bytes": 1262,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0015-Sw64-Port-libsanitizer.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0015-Sw64-Port-libsanitizer.patch",
     "sha256": "27b2b58687b242ff9ad728ca8dbb0ecaadbd404aa082c7cc92386acd84462cd5",
     "bytes": 51319,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0016-libsanitizer-fix-isoc23-function-interception.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0016-libsanitizer-fix-isoc23-function-interception.patch",
     "sha256": "2a750a7f69d0eca2a1ba69fdab6f80368fcced903f2b2c8e24740ae5fb25130d",
     "bytes": 3475,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0017-Sw64-Port-Fix-target-explicit_mask.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0017-Sw64-Port-Fix-target-explicit_mask.patch",
     "sha256": "e707c0414e8f2b5700f186ada15a23281a0a3c6774b1e45e318db9b040f3d08d",
     "bytes": 437,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "0018-Sw64-Port-Change-libdir-from-lib-to-lib64.patch",
     "url": "https://gitee.com/src-openeuler/gcc/raw/openEuler-24.03-LTS-SP1/0018-Sw64-Port-Change-libdir-from-lib-to-lib64.patch",
     "sha256": "b3d655b8cf0aeaaafe3dcd9f0d751f23fa26b33fd89b531c3fcdd7ad7a917653",
     "bytes": 1749,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "Sw64-binutils-Add-Sw64-support.patch",
     "url": "https://gitee.com/src-openeuler/binutils/raw/openEuler-24.03-LTS-SP1/Sw64-binutils-Add-Sw64-support.patch",
     "sha256": "5d00bee1960a018bb5f41fd276e2c0ca7d85121d93f2d1d4bf907ada46225e89",
     "bytes": 641318,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "openeuler-port",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "binutils-2.41.tar.xz",
     "url": "https://mirrors.kernel.org/gnu/binutils/binutils-2.41.tar.xz",
     "sha256": "ae9a5789e23459e59606e6714723f2d3ffc31c03174191ef0d015bdf06007450",
     "bytes": 26765692,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "gnu-release",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "gcc-12.3.0.tar.xz",
     "url": "https://mirrors.kernel.org/gnu/gcc/gcc-12.3.0/gcc-12.3.0.tar.xz",
     "sha256": "949a5d4f99e786421a93b532b22ffab5578de7321369975b91aec97adfda8c3b",
     "bytes": 85491976,
-    "verified_against_uos_metadata": false
+    "provenance": {
+      "source": "gnu-release",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "not-applicable"
+    }
   },
   {
     "name": "glibc-2.34-45.uel20.8a.12.sw_64.rpm",
     "url": "https://euler-packages.chinauos.com/server-euler/ufu/fuyu/1070-8a/everything/sw_64/Packages/glibc-2.34-45.uel20.8a.12.sw_64.rpm",
     "sha256": "234e274346ed10f537139aebe2f9b1b2279e97773d4ee3d1610f871716527b55",
     "bytes": 2985765,
-    "verified_against_uos_metadata": true
+    "provenance": {
+      "source": "uos-repository",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "verified"
+    }
   },
   {
     "name": "glibc-devel-2.34-45.uel20.8a.12.sw_64.rpm",
     "url": "https://euler-packages.chinauos.com/server-euler/ufu/fuyu/1070-8a/everything/sw_64/Packages/glibc-devel-2.34-45.uel20.8a.12.sw_64.rpm",
     "sha256": "24055880936fc6806e54cf7fb3a5c8e258e478f358a637ac2074df3db53a8c38",
     "bytes": 2883141,
-    "verified_against_uos_metadata": true
+    "provenance": {
+      "source": "uos-repository",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "verified"
+    }
   },
   {
     "name": "kernel-devel-4.19.90-2409.6.0.0297.101.uel20.8a.sw_64.rpm",
     "url": "https://euler-packages.chinauos.com/server-euler/ufu/fuyu/1070-8a/everything/sw_64/Packages/kernel-devel-4.19.90-2409.6.0.0297.101.uel20.8a.sw_64.rpm",
     "sha256": "0ede07596b952810872e733006c2abd4d496203d43361a5c7df9711c59f9f217",
     "bytes": 14644485,
-    "verified_against_uos_metadata": true
+    "provenance": {
+      "source": "uos-repository",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "verified"
+    }
   },
   {
     "name": "libgcc-10.3.1-11.uel20.8a.12.sw_64.rpm",
     "url": "https://euler-packages.chinauos.com/server-euler/ufu/fuyu/1070-8a/everything/sw_64/Packages/libgcc-10.3.1-11.uel20.8a.12.sw_64.rpm",
     "sha256": "cf8746ef087cdd1ec72c043a56f2a31bf83fff44158da17b615467a699d429a3",
     "bytes": 55781,
-    "verified_against_uos_metadata": true
+    "provenance": {
+      "source": "uos-repository",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "verified"
+    }
   },
   {
     "name": "libxcrypt-4.4.26-2.uel20.8a.01.sw_64.rpm",
     "url": "https://euler-packages.chinauos.com/server-euler/ufu/fuyu/1070-8a/everything/sw_64/Packages/libxcrypt-4.4.26-2.uel20.8a.01.sw_64.rpm",
     "sha256": "803ab5eca4587c162c51ca1a1710bb1eda80bfac585ab9d512a18b229fc4570f",
     "bytes": 130557,
-    "verified_against_uos_metadata": true
+    "provenance": {
+      "source": "uos-repository",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "verified"
+    }
   },
   {
     "name": "libxcrypt-devel-4.4.26-2.uel20.8a.01.sw_64.rpm",
     "url": "https://euler-packages.chinauos.com/server-euler/ufu/fuyu/1070-8a/everything/sw_64/Packages/libxcrypt-devel-4.4.26-2.uel20.8a.01.sw_64.rpm",
     "sha256": "3837786dd632b23292ec664c2aeff84d24f9aa713d6db3875dd0788330a78525",
     "bytes": 125881,
-    "verified_against_uos_metadata": true
+    "provenance": {
+      "source": "uos-repository",
+      "integrity": "sha256-pinned",
+      "repository_metadata": "verified"
+    }
   }
 ]

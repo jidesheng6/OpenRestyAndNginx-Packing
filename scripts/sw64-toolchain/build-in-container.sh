@@ -5,7 +5,7 @@ trap 'printf "\nFAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2' ERR
 cd /work
 source /work/scripts/sw64-toolchain/profile-env.sh
 JOBS=${JOBS:-2}
-TARGET=sw_64-sunway-linux-gnu
+TARGET="$SW64_TARGET"
 SOURCES=/work/.cache/sw64-toolchain
 OUTPUT=/work/dist/sw64-toolchain
 # The launcher mounts a native Linux Docker volume at /build. Windows bind
@@ -48,17 +48,17 @@ if [[ "$TARGET_PROFILE" = kylin-glibc228 ]]; then
 fi
 # Absolute symlinks inside a sysroot must not resolve against the x86 host.
 python3 - "$SYSROOT" <<'PY'
-import os,sys
+import os, sys
 from pathlib import Path
-root=Path(sys.argv[1])
-for base,dirs,files in os.walk(str(root),followlinks=False):
-    for name in dirs+files:
-        p=Path(base)/name
+root = Path(sys.argv[1])
+for base, dirs, files in os.walk(str(root), followlinks=False):
+    for name in dirs + files:
+        p = Path(base) / name
         if p.is_symlink():
-            link=os.readlink(str(p))
+            link = os.readlink(str(p))
             if link.startswith('/'):
                 p.unlink()
-                p.symlink_to(os.path.relpath(str(root/link.lstrip('/')),str(p.parent)))
+                p.symlink_to(os.path.relpath(str(root / link.lstrip('/')), str(p.parent)))
 PY
 # UOS uel20.8a uses /lib for the loader and /lib64 for libc.
 test -f "$SYSROOT$TARGET_LOADER"
@@ -97,11 +97,12 @@ tar -xJf "$SOURCES/gcc-12.3.0.tar.xz" -C "$RUN_DIR"
     python3 - <<'PY'
 from pathlib import Path
 import os
-path=Path('gcc/config/sw_64/linux-elf.h')
-text=path.read_text()
-old='"/lib64/ld-linux-sw-64.so.2"'
-assert text.count(old)==1, 'Unexpected GCC loader definition; refusing silent rewrite'
-path.write_text(text.replace(old,'"'+os.environ['TARGET_LOADER']+'"'))
+path = Path('gcc/config/sw_64/linux-elf.h')
+text = path.read_text()
+old = '"/lib64/ld-linux-sw-64.so.2"'
+if not text.count(old) == 1:
+    raise ValueError('Unexpected GCC loader definition; refusing silent rewrite')
+path.write_text(text.replace(old, '"' + os.environ['TARGET_LOADER'] + '"'))
 PY
 )
 fi
@@ -126,11 +127,11 @@ if [[ "$RESUMING" = 1 && ! -f "$ASSEMBLER_FIX_MARKER" ]]; then
             cd gas
             python3 - <<'PY'
 from pathlib import Path
-import shlex,subprocess
-args=shlex.split(subprocess.check_output(['./config.status','--config'],universal_newlines=True))
-args=[arg for arg in args if not arg.startswith('--with-cpu=')]
-configure=Path('../../binutils-2.41/gas/configure').resolve()
-subprocess.check_call(['/bin/bash',str(configure)]+args+['--with-cpu=sw6b'])
+import shlex, subprocess
+args = shlex.split(subprocess.check_output(['./config.status', '--config'], universal_newlines=True))
+args = [arg for arg in args if not arg.startswith('--with-cpu=')]
+configure = Path('../../binutils-2.41/gas/configure').resolve()
+subprocess.check_call(['/bin/bash', str(configure)] + args + ['--with-cpu=sw6b'])
 PY
         )
         grep -Eq '^#define SW_CPU_STRING_DEFAULT "sw6b"' gas/config.h
@@ -160,16 +161,17 @@ if [[ ! -f "$ASSEMBLER_FIX_MARKER" ]]; then
     python3 - "$RUN_DIR/build-gcc/gcc/config.cache" <<'PY'
 from pathlib import Path
 import sys
-path=Path(sys.argv[1])
+path = Path(sys.argv[1])
 if path.is_file():
-    data=path.read_bytes()
-    backup=path.with_name('config.cache.before-assembler-fix')
-    if not backup.exists(): backup.write_bytes(data)
-    prefixes=(b'gcc_cv_as=',b'gcc_cv_as_',b'ac_cv_path_gcc_cv_as=')
-    lines=data.splitlines(keepends=True)
-    selected=[line for line in lines if not line.startswith(prefixes)]
+    data = path.read_bytes()
+    backup = path.with_name('config.cache.before-assembler-fix')
+    if not backup.exists():
+        backup.write_bytes(data)
+    prefixes = (b'gcc_cv_as=', b'gcc_cv_as_', b'ac_cv_path_gcc_cv_as=')
+    lines = data.splitlines(keepends=True)
+    selected = [line for line in lines if not line.startswith(prefixes)]
     path.write_bytes(b''.join(selected))
-    print('Removed {} stale entries'.format(len(lines)-len(selected)))
+    print('Removed {} stale entries'.format(len(lines) - len(selected)))
 PY
     touch "$ASSEMBLER_FIX_MARKER"
 fi
@@ -227,24 +229,29 @@ C
 "$TARGET-readelf" -h -l -d -V "$RUN_DIR/hello-sw64" > "$OUTPUT/hello-readelf.txt"
 python3 - "$RUN_DIR/hello-sw64" <<'PY'
 from pathlib import Path
-import struct,sys,os
-data=Path(sys.argv[1]).read_bytes()
-assert data[:6]==b'\x7fELF\x02\x01', 'Not ELF64 little-endian'
-assert struct.unpack_from('<H',data,18)[0]==0x9916, 'Not SW64 ELF'
-phoff=struct.unpack_from('<Q',data,32)[0]
-phsize,phnum=struct.unpack_from('<HH',data,54)
-interpreters=[]
+import struct, sys, os
+data = Path(sys.argv[1]).read_bytes()
+if not data[:6] == b'\x7fELF\x02\x01':
+    raise ValueError('Not ELF64 little-endian')
+if not struct.unpack_from('<H', data, 18)[0] == 39190:
+    raise ValueError('Not SW64 ELF')
+phoff = struct.unpack_from('<Q', data, 32)[0]
+phsize, phnum = struct.unpack_from('<HH', data, 54)
+interpreters = []
 for i in range(phnum):
-    kind,flags,offset,vaddr,paddr,filesz,memsz,align=struct.unpack_from('<IIQQQQQQ',data,phoff+i*phsize)
-    if kind==3:
-        interpreters.append(data[offset:offset+filesz].rstrip(b'\0'))
-assert interpreters==[os.environ['TARGET_LOADER'].encode()], interpreters
-print('PASS: ELF64 little-endian, SW64, profile loader',interpreters)
+    kind, flags, offset, vaddr, paddr, filesz, memsz, align = struct.unpack_from('<IIQQQQQQ', data, phoff + i * phsize)
+    if kind == 3:
+        interpreters.append(data[offset:offset + filesz].rstrip(b'\x00'))
+if not interpreters == [os.environ['TARGET_LOADER'].encode()]:
+    raise ValueError(interpreters)
+print('PASS: ELF64 little-endian, SW64, profile loader', interpreters)
 PY
 cp "$RUN_DIR/hello-sw64" "$OUTPUT/"
 cp "$SOURCES/ACTIVE-SOURCE-MANIFEST.json" "$PREFIX/SOURCE-MANIFEST.json"
+cp "$SOURCES/SOURCE-VERIFICATION.json" "$PREFIX/SOURCE-VERIFICATION.json"
 printf 'TARGET_PROFILE=%s\nSW64_CPU=%s\nTARGET_LOADER=%s\n' "$TARGET_PROFILE" "$SW64_CPU" "$TARGET_LOADER" > "$PREFIX/TARGET-PROFILE.txt"
-install -m 755 /work/scripts/sw64-toolchain/sw64-cc "$PREFIX/bin/sw64-cc"
+install -m 755 /work/scripts/sw64-common/sw64-cc "$PREFIX/bin/sw64-cc"
+cp -a /work/scripts/sw64-common "$PREFIX/common"
 mkdir -p "$PREFIX/recipes" "$PREFIX/licenses"
 cp -a /work/scripts/sw64-toolchain/. "$PREFIX/recipes/"
 cp "$RUN_DIR/gcc-12.3.0/COPYING3" "$PREFIX/licenses/GCC-COPYING3"
@@ -252,7 +259,7 @@ cp "$RUN_DIR/gcc-12.3.0/COPYING.RUNTIME" "$PREFIX/licenses/GCC-COPYING.RUNTIME"
 cp "$RUN_DIR/binutils-2.41/COPYING3" "$PREFIX/licenses/binutils-COPYING3"
 tar -C "$RUN_DIR" -czf "$OUTPUT/sw64-public-gcc12-linux-x86_64.tar.gz" sdk
 tar -czf "$OUTPUT/sw64-toolchain-source-inputs.tar.gz" \
-    -C /work .cache/sw64-toolchain scripts/sw64-toolchain scripts/sw64-runtime-test
+    -C /work .cache/sw64-toolchain scripts/sw64-toolchain scripts/sw64-runtime-test scripts/sw64-common
 (
     cd "$OUTPUT"
     sha256sum sw64-public-gcc12-linux-x86_64.tar.gz sw64-toolchain-source-inputs.tar.gz hello-sw64 > SHA256SUMS

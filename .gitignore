@@ -11,3 +11,6 @@ release-notes.md
 /scripts/sw64-runtime-test/dist/
 /scripts/sw64-runtime-test/__pycache__/
 /scripts/sw64-toolchain/__pycache__/
+
+.test-output/
+__pycache__/

@@ -31,8 +31,10 @@ case "$ARCH" in
     NFPM_HOST_ARCH=arm64
     ;;
   sw64|sw_64)
-    ARCH=sw64
-    PKG_GOARCH="${PKG_GOARCH:-sw64}"
+    command -v python3 >/dev/null || dnf install -y python3
+    eval "$(python3 "$SCRIPT_DIR/sw64-common/sw64_support.py")"
+    ARCH="$SW64_NAME"
+    PKG_GOARCH="${PKG_GOARCH:-$SW64_DEB_ARCH}"
     NFPM_HOST_ARCH=x86_64
     : "${CROSS_COMPILE:?CROSS_COMPILE is required for sw64, e.g. sw_64-sunway-linux-gnu-}"
     CC="${CROSS_COMPILE}gcc"
@@ -343,8 +345,9 @@ fi
 
 echo "==> Building RPM and DEB"
 export PKG_ROOT CONF_DIR VERSION="$NGINX_VERSION" PKG_GOARCH
+export SW64_RPM_ARCH="${SW64_RPM_ARCH:-}" SW64_DEB_ARCH="${SW64_DEB_ARCH:-}"
 RPM_ARCH="$ARCH"
-[ "$ARCH" != sw64 ] || RPM_ARCH=sw_64
+[ "$ARCH" != sw64 ] || RPM_ARCH="$SW64_RPM_ARCH"
 RPM_FILE="$DIST_DIR/nginx-$NGINX_VERSION-1.$RPM_ARCH.rpm"
 DEB_FILE="$DIST_DIR/nginx_$NGINX_VERSION-1_$PKG_GOARCH.deb"
 

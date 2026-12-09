@@ -1,0 +1,121 @@
+"""Execute host process and HTTP feature checks without claiming target execution."""
+
+import importlib.util
+import platform
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@unittest.skipUnless(platform.system() == "Linux", "Actual process execution requires Linux")
+class Execution(unittest.TestCase):
+    def test_real_rpm_transaction_with_private_database(self):
+        path = ROOT / "scripts/sw64-runtime-test/test-rpm-profiles.py"
+        spec = importlib.util.spec_from_file_location("rpm_runtime", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory(prefix="sw64-ci-rpm-") as directory:
+            temp = Path(directory)
+            for name in ("BUILD", "RPMS", "SOURCES", "SPECS", "SRPMS", "BUILDROOT", "db", "files"):
+                (temp / name).mkdir()
+            recipe = temp / "SPECS/fixture.spec"
+            recipe.write_text("""Name: sw64-validator-fixture
+Version: 1
+Release: 1
+Summary: Host-only private database transaction regression
+License: MIT
+BuildArch: noarch
+Prefix: /opt/sw64-validator-fixture
+%description
+Fixture never installed in the host package database.
+%install
+mkdir -p %{buildroot}/opt/sw64-validator-fixture
+echo fixture > %{buildroot}/opt/sw64-validator-fixture/payload
+%files
+/opt/sw64-validator-fixture/payload
+""")
+            subprocess.run(
+                ["rpmbuild", "--define", "_topdir " + str(temp), "-bb", str(recipe)],
+                check=True,
+                capture_output=True,
+            )
+            package = next((temp / "RPMS").rglob("*.rpm"))
+            with (temp / "rpm.log").open("w") as log:
+                rpm = module.RPM(module.portable.Runner(log, temp))
+                database = ["--dbpath", str(temp / "db")]
+                rpm.run(database + ["--initdb"], transaction=True)
+                install = database + [
+                    "-ivh",
+                    "--noscripts",
+                    "--notriggers",
+                    "--relocate",
+                    "/opt/sw64-validator-fixture=" + str(temp / "files"),
+                    str(package),
+                ]
+                rpm.run(install + ["--test"], transaction=True)
+                self.assertFalse((temp / "files/payload").exists())
+                try:
+                    rpm.run(install, transaction=True)
+                    self.assertEqual((temp / "files/payload").read_text().strip(), "fixture")
+                    rpm.run(database + ["-V", "--noscripts", "sw64-validator-fixture"])
+                finally:
+                    rpm.run(
+                        database + ["-e", "--noscripts", "--notriggers", "sw64-validator-fixture"],
+                        transaction=True,
+                    )
+                self.assertFalse((temp / "files/payload").exists())
+
+    def test_native_nginx_feature_validator(self):
+        path = ROOT / "scripts/sw64-runtime-test/test-mainline-portable.py"
+        spec = importlib.util.spec_from_file_location("feature_test", path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        binary = shutil.which("nginx")
+        self.assertIsNotNone(binary, "CI must install host nginx for this regression")
+        with tempfile.TemporaryDirectory(prefix="sw64-ci-http-") as directory:
+            temp = Path(directory)
+            with (temp / "run.log").open("w") as log:
+                runner = module.portable.Runner(log, temp)
+                try:
+                    module.features(runner, Path(binary), temp)
+                finally:
+                    runner.close()
+                self.assertTrue(all(child.poll() is not None for child in runner.children))
+
+    def test_host_smoke_program_runs(self):
+        source = ROOT / "scripts/sw64-runtime-test"
+        with tempfile.TemporaryDirectory(prefix="sw64-ci-smoke-") as directory:
+            temp = Path(directory)
+            subprocess.run(
+                [
+                    "gcc",
+                    "-O2",
+                    "-fPIC",
+                    "-shared",
+                    str(source / "helper.c"),
+                    "-o",
+                    str(temp / "libsw64-smoke.so"),
+                ],
+                check=True,
+            )
+            subprocess.run(
+                [
+                    "gcc",
+                    "-O2",
+                    "-pthread",
+                    str(source / "smoke.c"),
+                    "-Wl,-rpath,$ORIGIN",
+                    "-ldl",
+                    "-o",
+                    str(temp / "smoke"),
+                ],
+                check=True,
+            )
+            result = subprocess.run(
+                [str(temp / "smoke")], capture_output=True, text=True, check=True
+            )
+            self.assertIn("ALL CHECKS PASSED", result.stdout)

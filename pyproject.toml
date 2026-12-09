@@ -1,0 +1,15 @@
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+include = ["scripts/sw64-*/**/*.py", "tests/sw64/**/*.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "D100", "D101", "D102", "D103", "D107", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204"]
+
+[tool.ruff.lint.per-file-ignores]
+# Standalone offline tools locate the same shared module before importing it.
+"scripts/sw64-runtime-test/test-both-profiles.py" = ["E402"]
+"scripts/sw64-runtime-test/audit-rpm.py" = ["E402"]
+"scripts/sw64-toolchain/verify-release.py" = ["E402"]
+"tests/sw64/test_sources.py" = ["E402", "D101", "D102", "D107", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204"]
+"tests/sw64/*.py" = ["D101", "D102", "D107", "ANN001", "ANN002", "ANN003", "ANN201", "ANN202", "ANN204"]

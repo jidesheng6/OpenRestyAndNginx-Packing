@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Source this file. Profiles describe actual repositories, not universal SW64.
+SW64_COMMON=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../sw64-common" && pwd -P)
+eval "$(python3 "$SW64_COMMON/sw64_support.py")"
 case "${TARGET_PROFILE:-uos-glibc234}" in
     uos-glibc234)
         export TARGET_PROFILE=uos-glibc234

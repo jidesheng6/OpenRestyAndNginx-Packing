@@ -3,6 +3,7 @@
 set -euo pipefail
 trap 'task_exit=$?; printf "\nFAILED at line %s: %s\n" "$LINENO" "$BASH_COMMAND" >&2; if [[ -n "${OUT:-}" ]]; then printf "Build FAILED; partial artifacts are not a completed delivery. UOS runtime: NOT RUN.\n" > "$OUT/VALIDATION-STATUS.txt"; fi; exit "$task_exit"' ERR
 WORK_ROOT=${WORK_ROOT:-/work}
+export COMMON_ROOT=${COMMON_ROOT:-/work/scripts/sw64-common}
 cd "$WORK_ROOT"
 [[ "$(uname -m)" = x86_64 ]]
 JOBS=${JOBS:-2}
@@ -27,7 +28,7 @@ printf '%s  %s\n' "$SDK_HASH" "$ARCHIVE" | sha256sum -c -
 scratch=$(mktemp -d /tmp/sw64-local.XXXXXX)
 tar -xzf "$ARCHIVE" -C "$scratch"
 SDK="$scratch/sdk"
-install -m 755 sw64-cc "$SDK/bin/sw64-cc"
+install -m 755 "$COMMON_ROOT/sw64-cc" "$SDK/bin/sw64-cc"
 CC="$SDK/bin/sw64-cc"
 READELF="$SDK/bin/sw_64-sunway-linux-gnu-readelf"
 tar -xzf input/nfpm_2.49.0_Linux_x86_64.tar.gz -C "$scratch" nfpm
@@ -39,7 +40,7 @@ gcc -O2 -Wall -Wextra -Werror -pthread smoke.c -Wl,-rpath,'$ORIGIN' -ldl -o "$SM
 "$SMOKE_BUILD/host-smoke" | tee "$OUT/host-smoke.txt"
 "$CC" -O2 -Wall -Wextra -Werror -fPIC -shared helper.c -o "$SMOKE_BUILD/libsw64-smoke.so"
 "$CC" -O2 -Wall -Wextra -Werror -pthread smoke.c -Wl,-rpath,'$ORIGIN' -ldl -o "$SMOKE_BUILD/sw64-toolchain-smoke"
-python3 verify-elf.py "$SMOKE_BUILD/sw64-toolchain-smoke" "$SMOKE_BUILD/libsw64-smoke.so"
+python3 "$COMMON_ROOT/verify-elf.py" "$SMOKE_BUILD/sw64-toolchain-smoke" "$SMOKE_BUILD/libsw64-smoke.so"
 python3 check-runtime-deps.py --sysroot "$SDK/sw_64-sunway-linux-gnu/sysroot" --readelf "$READELF" \
     --out "$OUT/toolchain-runtime-deps.json" "$SMOKE_BUILD/sw64-toolchain-smoke" "$SMOKE_BUILD/libsw64-smoke.so"
 "$READELF" -h -l -d -V "$SMOKE_BUILD/sw64-toolchain-smoke" > "$OUT/toolchain-smoke-readelf.txt"
@@ -78,7 +79,7 @@ if [[ "${SKIP_NGINX:-0}" != 1 ]]; then
     install -m 755 objs/nginx "$ROOT/sbin/nginx"
     install -m 755 "$WORK_ROOT/test-nginx.sh" "$ROOT/test-nginx.sh"
     install -m 644 LICENSE "$ROOT/LICENSE"
-    python3 "$WORK_ROOT/verify-elf.py" "$ROOT/sbin/nginx"
+    python3 "$COMMON_ROOT/verify-elf.py" "$ROOT/sbin/nginx"
     python3 "$WORK_ROOT/check-runtime-deps.py" --sysroot "$SDK/sw_64-sunway-linux-gnu/sysroot" --readelf "$READELF" \
         --out "$OUT/nginx-runtime-deps.json" "$ROOT/sbin/nginx"
     "$READELF" -h -l -d -V "$ROOT/sbin/nginx" > "$OUT/nginx-readelf.txt"
@@ -121,13 +122,13 @@ for package in "${rpms[@]}"; do
     python3 audit-rpm.py "$package"
     rpm -K "$package"
 done
-cp UOS-TEST.md "$OUT/UOS-TEST.md"
+cp /work/docs/SW64.md "$OUT/SW64.md"
 cp input/SOURCE-MANIFEST.json "$OUT/SOURCE-MANIFEST.json"
 SDK_HASH="$SDK_HASH" WORK_ROOT="$WORK_ROOT" python3 - "$OUT" "${SKIP_NGINX:-0}" <<'PY'
 from pathlib import Path
 import hashlib,json,sys,os
 root=Path(os.environ['WORK_ROOT'])
-names=['build-local.sh','sw64-cc','smoke.c','helper.c','verify-elf.py',
+names=['build-local.sh','smoke.c','helper.c',
        'patch-nginx-cross.py','pack-and-verify.py','audit-rpm.py','check-runtime-deps.py',
        'nfpm.yaml','nfpm-nginx.yaml','test-nginx.sh','Dockerfile']
 record={
@@ -135,6 +136,7 @@ record={
     'SDK_SHA256':os.environ['SDK_HASH'],
     'target':os.environ['TARGET_PROFILE'],
     'recipe_SHA256':{n:hashlib.sha256((root/n).read_bytes()).hexdigest() for n in names},
+    'common_SHA256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(os.environ['COMMON_ROOT']).iterdir() if p.is_file()},
     'UOS_runtime':'NOT RUN',
 }
 (Path(sys.argv[1])/'BUILD-MANIFEST.json').write_text(json.dumps(record,indent=2))

@@ -53,7 +53,6 @@ OpenResty 专用：
 nginx 专用：
 
 - `scripts/build-nginx.sh`：AlmaLinux 8 下源码编译（全模块、静态依赖），含 `sw64` 交叉编译支持
-- `scripts/gen-sw64-auto-config.sh`：为 SW64 交叉编译预生成 `ngx_auto_config.h`
 - `scripts/stage-nginx-payload.ps1`：下载官方 nginx/Windows zip 并整理载荷
 - `scripts/smoke-test-nginx.ps1` / `scripts/smoke-test-nginx-linux.sh`：Windows/Linux 烟测
 - `installer/nginx.iss` / `installer/html/nginx-index.html`：nginx 安装器与测试页
@@ -154,7 +153,7 @@ SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游�
 
 本项目采用**交叉编译**产出 SW64 包。在 Actions 手动运行 **构建 nginx SW64 安装包（手动）**，选择 `toolchain_source`：
 
-- `source`（默认）：从公开源码构建工具链，无需配置下载地址。`target_profile` 支持 `uos-glibc234`、`kylin-glibc228` 或 `both`；调用同一 `build-nginx.sh` 和 Linux 打包模板，详见 [Actions 说明](docs/SW64-ACTIONS.md)。
+- `source`（默认）：从公开源码构建工具链，无需配置下载地址。`target_profile` 支持 `uos-glibc234`、`kylin-glibc228` 或 `both`；调用同一 `build-nginx.sh` 和 Linux 打包模板，详见 [Actions 说明](docs/SW64.md)。
 - `external`：使用已有申威交叉工具链（含 gcc 与 sysroot），在仓库 **Settings → Secrets and variables → Actions** 配置：
 
 - Variables：`SW64_TOOLCHAIN_URL`（工具链 tar.gz 地址）、`SW64_TOOLCHAIN_PREFIX`（本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu-`）、`SW64_SYSROOT_REL`（sysroot 在解压目录中的相对路径，本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu/sysroot`）
@@ -178,6 +177,19 @@ docker run --rm \
 
 说明：`build-nginx.sh` 在 sw64 模式下使用目标编译器完成编译/链接探测，OpenSSL、PCRE2、zlib 和 libxcrypt 静态链接；不执行目标程序。PCRE2 JIT 及可选 xslt/image_filter 动态模块不启用。系统包沿用主线 `nginx` 包名、`/usr/local/nginx` 路径与服务脚本；已有业务 Nginx 时，应先解压便携包隔离验证，不能使用旧的隔离 RPM 验证脚本安装正式包。
 - 不支持 32 位系统。
+
+## 开发检查
+
+SW64 构建和验证代码的检查入口：
+
+```bash
+python3 -m pip install ruff==0.14.10
+ruff check .
+ruff format --check .
+python3 -m unittest discover -s tests/sw64 -v
+```
+
+详见 [SW64 文档](docs/SW64.md)。
 
 ## License
 

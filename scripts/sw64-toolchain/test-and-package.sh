@@ -11,6 +11,7 @@ runtime=/work/scripts/sw64-runtime-test
 # any local Windows path or previously installed SDK.
 layout=$(mktemp -d /tmp/sw64-runtime-layout.XXXXXX)
 cp -a "$runtime/." "$layout/"
+cp -a /work/scripts/sw64-common "$layout/common"
 # build-local.sh accepts a relocatable work root, shared with the local entry.
 export WORK_ROOT="$layout"
 export OUTPUT_DIR="$OUTPUT"
@@ -19,7 +20,8 @@ export EXPECTED_SDK_SHA256="$hash"
 bash "$layout/build-local.sh"
 cd "$OUTPUT"
 sha256sum sw64-public-gcc12-linux-x86_64.tar.gz sw64-toolchain-source-inputs.tar.gz hello-sw64 >> SHA256SUMS
-cp /work/docs/SW64-ACTIONS.md "$OUTPUT/README.md"
+cp /work/docs/SW64.md "$OUTPUT/README.md"
+cp /work/.cache/sw64-toolchain/SOURCE-VERIFICATION.json "$OUTPUT/SOURCE-VERIFICATION.json"
 printf 'TARGET_PROFILE=%s\nCPU=sw6b\nUOS/Kylin execution=NOT RUN\n' "$TARGET_PROFILE" > "$OUTPUT/TARGET-PROFILE.txt"
 echo 'PASS: SDK relocation, SW64 toolchain/Nginx cross-build, RPM/tar/ZIP checks.'
 

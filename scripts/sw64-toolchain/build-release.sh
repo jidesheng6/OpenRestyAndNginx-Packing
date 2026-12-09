@@ -15,11 +15,12 @@ docker run --rm -i --mount "type=bind,source=$root,target=/work" \
   -e "TARGET_PROFILE=$TARGET_PROFILE" -e "NGINX_VERSION=$version" -e "JOBS=${JOBS:-2}" \
   sw64-toolchain-ci:local bash -s <<'CONTAINER'
 set -euo pipefail
+source /work/scripts/sw64-toolchain/profile-env.sh
 mkdir -p /tmp/release-sdk
 tar -xzf /work/dist/sw64-toolchain/sw64-public-gcc12-linux-x86_64.tar.gz -C /tmp/release-sdk
-export CROSS_COMPILE=/tmp/release-sdk/sdk/bin/sw_64-sunway-linux-gnu-
+export CROSS_COMPILE=/tmp/release-sdk/sdk/bin/$SW64_TARGET-
 export SW64_CC=/tmp/release-sdk/sdk/bin/sw64-cc
-export SW64_SYSROOT=/tmp/release-sdk/sdk/sw_64-sunway-linux-gnu/sysroot
+export SW64_SYSROOT=/tmp/release-sdk/sdk/$SW64_TARGET/sysroot
 export ARCH=sw64
 export BUILD_ROOT=/tmp/nginx-release
 export DIST_DIR=/work/dist/sw64-release/$TARGET_PROFILE

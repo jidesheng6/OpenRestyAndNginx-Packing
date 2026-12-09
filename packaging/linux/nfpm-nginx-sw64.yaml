@@ -16,9 +16,9 @@ homepage: https://nginx.org/
 license: BSD-2-Clause
 
 deb:
-  arch: sw64
+  arch: ${SW64_DEB_ARCH}
 rpm:
-  arch: sw_64
+  arch: ${SW64_RPM_ARCH}
 
 overrides:
   deb:

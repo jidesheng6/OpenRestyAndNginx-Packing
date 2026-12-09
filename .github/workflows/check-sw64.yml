@@ -1,0 +1,68 @@
+name: SW64 PR checks
+
+on:
+  pull_request:
+    paths:
+      - scripts/build-nginx.sh
+      - scripts/sw64-*/**
+      - packaging/linux/nfpm-nginx-sw64.yaml
+      - tests/sw64/**
+      - pyproject.toml
+      - .github/workflows/*sw64*.yml
+  push:
+    branches: [sw64-toolchain-ci]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sw64-review-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python lint and executed validation regressions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install host-only regression tools
+        run: |
+          python -m pip install ruff==0.14.10
+          sudo apt-get update -qq
+          sudo apt-get install -y nginx openssl gcc rpm
+          # Prevent host Nginx from occupying ports; feature tests start their own child.
+          sudo systemctl stop nginx || true
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: Execute regression suite (also in optimized mode)
+        run: |
+          python -m unittest discover -s tests/sw64 -v
+          python -O -m unittest discover -s tests/sw64 -v
+      - name: Check shell syntax and embedded Python
+        run: |
+          bash -n scripts/build-nginx.sh
+          find scripts/sw64-toolchain scripts/sw64-runtime-test -name '*.sh' -print0 | xargs -0 -n1 bash -n
+          bash -n scripts/sw64-common/sw64-cc
+      - name: Upload executed test records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sw64-script-regressions-${{ github.run_id }}
+          path: .test-output/
+          include-hidden-files: true
+          retention-days: 7
+
+  cross-build:
+    name: Both ABI profiles at the PR commit
+    needs: python
+    uses: ./.github/workflows/build-sw64-toolchain.yml
+    with:
+      version: "1.31.10"
+      target_profile: both
+      jobs: "4"
+      publish_release: false
