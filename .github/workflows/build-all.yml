@@ -366,7 +366,8 @@ jobs:
 
           ## Windows x64（中文安装程序）
           - OpenResty：\`OpenResty-Setup-$OPENRESTY_VERSION-win64.exe\`（源码编译）
-          - nginx mainline：\`nginx-Setup-$NGINX_MAINLINE-win64.exe\`：nginx stable：\`nginx-Setup-$NGINX_STABLE-win64.exe\`（官方二进制）
+          - nginx mainline：\`nginx-Setup-$NGINX_MAINLINE-win64.exe\`（官方二进制）
+          - nginx stable：\`nginx-Setup-$NGINX_STABLE-win64.exe\`（官方二进制）
           - 均支持服务注册（WinSW）、升级保留 conf/（含 vhost）、加入 PATH、桌面快捷方式、完成页打开测试页。
 
           ## Linux（x86_64 / aarch64）
