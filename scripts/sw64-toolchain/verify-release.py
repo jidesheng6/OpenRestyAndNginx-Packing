@@ -70,8 +70,18 @@ def check(dist, build, version):
     portable = dist/('nginx-'+version+'-linux-sw64.tar.gz')
     expected = tree(build/'pkgroot')
     expected.update({'usr/local/nginx/conf/'+k:v for k,v in tree(build/'conf').items()})
-    assert rpm_entries(rpm) == expected, 'RPM payload/permissions differ from stage'
-    assert deb_entries(deb) == expected, 'DEB payload/permissions differ from stage'
+    def compare(label, actual):
+        if actual != expected:
+            print(label, 'missing:', sorted(set(expected)-set(actual)))
+            print(label, 'extra:', sorted(set(actual)-set(expected)))
+            for name in sorted(set(actual)&set(expected)):
+                if actual[name] != expected[name]:
+                    a,e=actual[name],expected[name]
+                    print(label, name, 'actual type/mode/size:', a[0],oct(a[2]),len(a[1]),
+                          'expected:', e[0],oct(e[2]),len(e[1]))
+            raise AssertionError(label+' payload/permissions differ from stage')
+    compare('RPM', rpm_entries(rpm))
+    compare('DEB', deb_entries(deb))
     assert tar_entries(portable.read_bytes()) == {'nginx/'+k:v for k,v in tree(build/'portable/nginx').items()}, 'Portable payload differs from stage'
     def query(fmt):
         return subprocess.check_output(['rpm','-qp','--qf',fmt,str(rpm)],universal_newlines=True)
