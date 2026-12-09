@@ -11,7 +11,7 @@ test -s "$sdk_archive"
 out="$root/dist/sw64-release/$TARGET_PROFILE"
 mkdir -p "$out"
 # New container checks SDK relocation and keeps the original /build unavailable.
-docker run --rm --mount "type=bind,source=$root,target=/work" \
+docker run --rm -i --mount "type=bind,source=$root,target=/work" \
   -e "TARGET_PROFILE=$TARGET_PROFILE" -e "NGINX_VERSION=$version" -e "JOBS=${JOBS:-2}" \
   sw64-toolchain-ci:local bash -s <<'CONTAINER'
 set -euo pipefail
