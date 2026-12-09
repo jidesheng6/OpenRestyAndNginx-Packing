@@ -34,7 +34,7 @@ case "$ARCH" in
     ARCH=sw64
     PKG_GOARCH="${PKG_GOARCH:-sw64}"
     NFPM_HOST_ARCH=x86_64
-    : "${CROSS_COMPILE:?CROSS_COMPILE is required for sw64, e.g. sw_64sw6b-sunway-linux-gnu-}"
+    : "${CROSS_COMPILE:?CROSS_COMPILE is required for sw64, e.g. sw_64-sunway-linux-gnu-}"
     CC="${CROSS_COMPILE}gcc"
     # sw64 为交叉编译：需要工具链自带的 sysroot（含头文件与库）。
     : "${SW64_SYSROOT:?SW64_SYSROOT is required for sw64 (toolchain sysroot directory)}"
@@ -90,6 +90,7 @@ dnf install -y --setopt=install_weak_deps=False \
   perl-Data-Dumper \
   perl-IPC-Cmd \
   perl-Time-Piece \
+  python3 \
   tar \
   xz \
   libxml2-devel \
@@ -109,13 +110,9 @@ if [ "$ARCH" = "sw64" ]; then
   fi
   "$CC" --version | head -n 1
   echo "sysroot: $SW64_SYSROOT"
-  # nginx 的 configure 会编译并运行探测程序，交叉编译时无法运行 sw64 二进制。
-  # 标准解法：提供一次原生 configure 生成的 ngx_auto_config.h，跳过特性探测。
-  : "${SW64_NGX_AUTO_CONFIG:?SW64_NGX_AUTO_CONFIG is required: path to a pre-generated ngx_auto_config.h from a native configure of the same nginx version and module set}"
-  if [ ! -f "$SW64_NGX_AUTO_CONFIG" ]; then
-    echo "error: SW64_NGX_AUTO_CONFIG file not found: $SW64_NGX_AUTO_CONFIG" >&2
-    exit 1
-  fi
+  # Compile/link probes use the target compiler; no host feature headers.
+  CC="${SW64_CC:-$CC}"
+  export CC
 fi
 
 fetch() {
@@ -150,22 +147,6 @@ tar -xzf "$CACHE_DIR/zlib-$ZLIB_VERSION.tar.gz" -C "$DEPS_DIR"
 tar -xzf "$CACHE_DIR/pcre2-$PCRE2_VERSION.tar.gz" -C "$DEPS_DIR"
 tar -xJf "$CACHE_DIR/libxcrypt-$XCRYPT_VERSION.tar.xz" -C "$DEPS_DIR"
 
-echo "==> Building static libxcrypt"
-(
-  cd "$DEPS_DIR/libxcrypt-$XCRYPT_VERSION"
-  if [ "$ARCH" = "sw64" ]; then
-    # 交叉编译：libxcrypt 必须产出 sw64 目标文件。autoconf 的 config.sub
-    # 通常不认识 sw_64 triplet，故 host 仍写 x86_64（避免被判为交叉而触发
-    # 无法执行的运行测试），仅用 CC 指向交叉编译器完成实际编译。
-    ./configure --prefix="$DEPS_DIR/libxcrypt" --disable-shared --enable-static \
-      --host=x86_64-unknown-linux-gnu CC="$CC"
-  else
-    ./configure --prefix="$DEPS_DIR/libxcrypt" --disable-shared --enable-static
-  fi
-  make -j"$JOBS"
-  make install
-)
-
 OPENSSL_PATCH="$REPO_ROOT/patches/openssl-3.5.5-sess_set_get_cb_yield.patch"
 if [ -f "$OPENSSL_PATCH" ]; then
   echo "==> Applying bundled OpenSSL patch"
@@ -174,6 +155,18 @@ if [ -f "$OPENSSL_PATCH" ]; then
   fi
 else
   echo "warning: OpenSSL patch not found: $OPENSSL_PATCH" >&2
+fi
+
+if [ "$ARCH" = "sw64" ]; then
+  source "$SCRIPT_DIR/sw64-toolchain/build-nginx-deps.sh"
+else
+  echo "==> Building static libxcrypt"
+  (
+    cd "$DEPS_DIR/libxcrypt-$XCRYPT_VERSION"
+    ./configure --prefix="$DEPS_DIR/libxcrypt" --disable-shared --enable-static
+    make -j"$JOBS"
+    make install
+  )
 fi
 
 EXTRA_CONF=()
@@ -188,12 +181,20 @@ fi
 
 echo "==> Configuring nginx $NGINX_VERSION for Linux $ARCH"
 cd "$SRC_DIR"
-# 交叉编译：用本机 gcc 完成特性探测生成 Makefile/ngx_modules.c，
-# 构建前再把 ngx_auto_config.h 换成预生成版本、编译器换成交叉工具链。
 CONFIGURE_CC="$CC"
+CROSS_CONF=()
+LIB_CONF=(--with-pcre="$DEPS_DIR/pcre2-$PCRE2_VERSION"
+  --with-zlib="$DEPS_DIR/zlib-$ZLIB_VERSION"
+  --with-openssl="$DEPS_DIR/openssl-$OPENSSL_VERSION"
+  --with-openssl-opt="no-tests no-docs")
+JIT_CONF=(--with-pcre-jit)
+LD_CONF="-L$DEPS_DIR/libxcrypt/lib"
 if [ "$ARCH" = "sw64" ]; then
-  CONFIGURE_CC=gcc
-  echo "cross build: probing with host gcc, will swap to $CC for the build"
+  python3 "$SCRIPT_DIR/sw64-runtime-test/patch-nginx-cross.py" "$SRC_DIR"
+  CROSS_CONF=(--crossbuild=Linux:4.19.90:sw_64 --with-cc-opt="-I$CROSS_DEPS/include")
+  LIB_CONF=()
+  JIT_CONF=()
+  LD_CONF="-L$CROSS_DEPS/lib"
 fi
 ./configure \
   --prefix=/usr/local/nginx \
@@ -207,11 +208,12 @@ fi
   --user=root \
   --group=root \
   --with-cc="$CONFIGURE_CC" \
-  --with-ld-opt="-L$DEPS_DIR/libxcrypt/lib" \
+  --with-ld-opt="$LD_CONF" \
+  "${CROSS_CONF[@]}" \
   --with-compat \
   --with-file-aio \
   --with-threads \
-  --with-pcre-jit \
+  "${JIT_CONF[@]}" \
   --with-http_ssl_module \
   --with-http_v2_module \
   --with-http_v3_module \
@@ -236,28 +238,7 @@ fi
   --with-stream_ssl_preread_module \
   --with-stream_realip_module \
   "${EXTRA_CONF[@]}" \
-  --with-pcre="$DEPS_DIR/pcre2-$PCRE2_VERSION" \
-  --with-zlib="$DEPS_DIR/zlib-$ZLIB_VERSION" \
-  --with-openssl="$DEPS_DIR/openssl-$OPENSSL_VERSION" \
-  --with-openssl-opt="no-tests no-docs"
-
-if [ "$ARCH" = "sw64" ]; then
-  echo "==> Applying SW64 cross-compile configuration"
-  # 用同版本、同模块集在原生架构上生成的头替换探测结果。
-  cp -f "$SW64_NGX_AUTO_CONFIG" "$SRC_DIR/objs/ngx_auto_config.h"
-  # 依赖库（OpenSSL/PCRE2/zlib/libxcrypt）需由工具链 sysroot 提供，
-  # 这里把交叉 sysroot 注入编译与链接参数；同时替换编译器。
-  CROSS_CFLAGS="-I$SW64_SYSROOT/usr/include"
-  CROSS_LDFLAGS="-L$SW64_SYSROOT/usr/lib -L$SW64_SYSROOT/lib -L$DEPS_DIR/libxcrypt/lib"
-  NGINX_OBJS_MAKEFILE="$SRC_DIR/objs/Makefile"
-  sed -i \
-    -e "s|^CC =.*|CC = $CC|" \
-    -e "s|^CFLAGS =.*|CFLAGS = -pipe -O -W -Wall -Wpointer-arith -Wno-unused-parameter -Werror -g $CROSS_CFLAGS|" \
-    -e "s|-L$DEPS_DIR/libxcrypt/lib|-L$DEPS_DIR/libxcrypt/lib $CROSS_LDFLAGS|g" \
-    "$NGINX_OBJS_MAKEFILE"
-  echo "sw64 compiler: $CC"
-  echo "sw64 sysroot:  $SW64_SYSROOT"
-fi
+  "${LIB_CONF[@]}"
 
 echo "==> Building nginx"
 make -j"$JOBS"
@@ -274,7 +255,16 @@ fi
 
 echo "==> Verifying static runtime dependencies"
 if [ "$ARCH" = "sw64" ]; then
-  echo "cross build: skipping host ldd verification"
+  "${CROSS_COMPILE}readelf" -h -l -d -V "$NGINX_INSTALL/sbin/nginx" > "$BUILD_ROOT/nginx-readelf.txt"
+  if grep -Eq '\(NEEDED\).*lib(ssl|crypto|pcre2|z|crypt)\.so' "$BUILD_ROOT/nginx-readelf.txt"; then
+    echo 'error: SW64 binary has a dynamic third-party dependency' >&2; exit 1
+  fi
+  if [ -n "${TARGET_PROFILE:-}" ]; then
+    python3 "$SCRIPT_DIR/sw64-runtime-test/verify-elf.py" "$NGINX_INSTALL/sbin/nginx"
+    python3 "$SCRIPT_DIR/sw64-runtime-test/check-runtime-deps.py" \
+      --sysroot "$SW64_SYSROOT" --readelf "${CROSS_COMPILE}readelf" \
+      --out "$BUILD_ROOT/nginx-runtime-deps.json" "$NGINX_INSTALL/sbin/nginx"
+  fi
 else
   ldd "$NGINX_INSTALL/sbin/nginx" | tee "$BUILD_ROOT/ldd.txt"
   if grep -Eq 'libssl|libcrypto|libpcre2|libz\.so|libcrypt' "$BUILD_ROOT/ldd.txt"; then
@@ -353,7 +343,9 @@ fi
 
 echo "==> Building RPM and DEB"
 export PKG_ROOT CONF_DIR VERSION="$NGINX_VERSION" PKG_GOARCH
-RPM_FILE="$DIST_DIR/nginx-$NGINX_VERSION-1.$ARCH.rpm"
+RPM_ARCH="$ARCH"
+[ "$ARCH" != sw64 ] || RPM_ARCH=sw_64
+RPM_FILE="$DIST_DIR/nginx-$NGINX_VERSION-1.$RPM_ARCH.rpm"
 DEB_FILE="$DIST_DIR/nginx_$NGINX_VERSION-1_$PKG_GOARCH.deb"
 
 if [ "$ARCH" = "sw64" ]; then

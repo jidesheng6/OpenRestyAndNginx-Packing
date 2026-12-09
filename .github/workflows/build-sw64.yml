@@ -15,12 +15,12 @@ on:
   workflow_dispatch:
     inputs:
       toolchain_source:
-        description: "工具链来源：自动构建（隔离测试包）或外部 SDK（原有完整模块流程）"
+        description: "工具链来源：从源码构建或使用外部 SDK；均共用主线打包"
         type: choice
         default: source
         options: [source, external]
       version:
-        description: "nginx 版本：自动模式固定 1.31.10；外部模式留空取 latest mainline"
+        description: "nginx 版本：自动模式默认 1.31.10；外部模式留空取 latest mainline"
         type: string
         required: false
         default: ""
@@ -120,19 +120,9 @@ jobs:
           echo "CROSS_COMPILE=$TOOLCHAIN_PREFIX" >> "$GITHUB_ENV"
           ls /opt/sw64-toolchain/bin | grep gcc | head -5
 
-      - name: 预生成 ngx_auto_config.h（用相同模块集）
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          docker run --rm -v "$GITHUB_WORKSPACE:/work" -w /work \
-            -e NGINX_VERSION="$VERSION" \
-            -e OUT=/work/.cache/sw64/ngx_auto_config.h \
-            almalinux:8 bash scripts/gen-sw64-auto-config.sh
-
       - name: 交叉编译并打包（SW64）
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          SW64_NGX_AUTO_CONFIG: /work/.cache/sw64/ngx_auto_config.h
         run: |
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/work" -v /opt/sw64-toolchain:/opt/sw64-toolchain:ro \
@@ -142,7 +132,6 @@ jobs:
             -e ARCH=sw64 \
             -e CROSS_COMPILE="$TOOLCHAIN_PREFIX" \
             -e SW64_SYSROOT=/opt/sw64-toolchain/$SYSROOT_REL \
-            -e SW64_NGX_AUTO_CONFIG="$SW64_NGX_AUTO_CONFIG" \
             -e DIST_DIR=/work/dist \
             -e "PATH=/opt/sw64-toolchain/bin:$PATH" \
             almalinux:8 bash scripts/build-nginx.sh

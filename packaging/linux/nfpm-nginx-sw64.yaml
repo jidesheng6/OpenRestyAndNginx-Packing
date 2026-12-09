@@ -9,7 +9,8 @@ priority: optional
 maintainer: jidesheng6 <jidesheng6@users.noreply.github.com>
 description: |
   nginx for SW64 (Sunway). Built by cross-compilation with the Sunway toolchain.
-  All built-in modules enabled; OpenSSL, PCRE2 and zlib linked statically.
+  OpenSSL, PCRE2, zlib and libxcrypt linked statically.
+  PCRE2 JIT and optional xslt/image_filter modules are unavailable for SW64.
 vendor: nginx Packaging
 homepage: https://nginx.org/
 license: BSD-2-Clause
@@ -17,7 +18,7 @@ license: BSD-2-Clause
 deb:
   arch: sw64
 rpm:
-  arch: sw64
+  arch: sw_64
 
 overrides:
   deb:
