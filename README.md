@@ -21,7 +21,7 @@
 ## 核心特性
 
 - **单一工作流** `.github/workflows/build-all.yml`：解析三条线版本 → 并行构建 → 统一发布。
-- **滚动 Release**：tag 固定 `latest`，每次构建覆盖更新，产物文件名区分版本；手动可勾选 `force` 强制重建。
+- **滚动 Release**：tag 固定 `latest`，每次构建覆盖更新；产物文件名带产品线与版本（如 `nginx-stable-1.30.8-...`），双线同屏不混淆；手动可勾选 `force` 强制重建。
 - **Windows 安装器**：简体中文 Inno Setup；服务由 WinSW 注册；支持自定义端口（`/PORT=`）、加入 PATH、桌面快捷方式、完成页自动打开测试页。
 - **升级保留配置**：`conf/`（含 `conf/vhost/`）、`html/`、`logs/` 升级不覆盖；Windows 卸载时可选择保留。
 - **默认 vhost 支持**：主配置通过 `include vhost/*.conf;` 加载自定义虚拟主机。
@@ -114,6 +114,8 @@ DEB：
 
 ```bash
 sudo apt install ./openresty_1.31.9.1-1_amd64.deb
+# nginx 用带产品线标识的包名，例如：
+# sudo apt install ./nginx-stable_1.30.8-1_amd64.deb
 sudo systemctl enable --now openresty
 curl http://127.0.0.1/healthz
 ```
@@ -136,9 +138,9 @@ curl http://127.0.0.1/healthz
 1. 每天 02:00 UTC 自动运行，或在 Actions 手动触发（可勾选 `force`）。
 2. 同时解析 OpenResty、nginx mainline、nginx stable 三个最新版本。
 3. 与 `latest` Release 现有产物比对；若已是最新则跳过，否则并行构建全部产品线。
-4. Windows：OpenResty 源码编译、nginx 用官方 zip；Linux：AlmaLinux 8 源码编译，x86_64/aarch64 双架构。
-5. 容器中执行安装、`nginx -t`、启动、`/healthz`、升级保留配置、卸载等烟测。
-6. 汇总全部产物到 `latest`，生成 `SHA256SUMS` 与中文发布说明（含三条线版本号）。
+4. 并行构建：Windows（OpenResty 源码编译、nginx 用官方 zip）、Linux x86_64/aarch64（AlmaLinux 8 源码编译）、SW64（交叉编译，mainline/stable 两条线，UOS glibc 2.34 ABI）。
+5. 容器中执行安装、`nginx -t`、启动、`/healthz`、升级保留配置、卸载等烟测；SW64 产物校验架构、运行库与包内容。
+6. 汇总全部产物到 `latest`：nginx 文件以 `nginx-mainline-` / `nginx-stable-` 前缀区分产品线，OpenResty 保留其命名；上传成功后清理旧的未标注产品线的 nginx 附件。生成 `SHA256SUMS` 与中文发布说明（含三条线版本号）。
 
 ## 限制与说明
 
@@ -191,6 +193,15 @@ python3 -m unittest discover -s tests/sw64 -v
 ```
 
 详见 [SW64 文档](docs/SW64.md)。
+
+## 贡献者
+
+感谢所有贡献者，按 GitHub 贡献记录：
+
+- [jidesheng6](https://github.com/jidesheng6) — 项目维护与主体构建流水线
+- [leejishnu998-coder](https://github.com/leejishnu998-coder) — SW64 工具链、双线发布与产物命名规范（PR #1）
+
+> 注：GitHub 仓库首页的 Contributors 侧边栏默认只显示部分贡献者，完整列表见 [Insights → Contributors](https://github.com/jidesheng6/OpenRestyAndNginx-Packing/graphs/contributors)。
 
 ## License
 
