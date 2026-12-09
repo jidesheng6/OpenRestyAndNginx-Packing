@@ -154,34 +154,29 @@ SW64 **不能用 GitHub 标准 runner 或 Docker/binfmt 模拟**：QEMU 上游�
 
 本项目采用**交叉编译**产出 SW64 包。在 Actions 手动运行 **构建 nginx SW64 安装包（手动）**，选择 `toolchain_source`：
 
-- `source`（默认）：从公开源码构建工具链，无需配置下载地址。`target_profile` 支持 `uos-glibc234`、`kylin-glibc228` 或 `both`；当前生成 Nginx 1.31.10 基础 HTTP 隔离测试包，仍需目标机验证，详见 [Actions 说明](docs/SW64-ACTIONS.md)。
+- `source`（默认）：从公开源码构建工具链，无需配置下载地址。`target_profile` 支持 `uos-glibc234`、`kylin-glibc228` 或 `both`；调用同一 `build-nginx.sh` 和 Linux 打包模板，详见 [Actions 说明](docs/SW64-ACTIONS.md)。
 - `external`：使用已有申威交叉工具链（含 gcc 与 sysroot），在仓库 **Settings → Secrets and variables → Actions** 配置：
 
 - Variables：`SW64_TOOLCHAIN_URL`（工具链 tar.gz 地址）、`SW64_TOOLCHAIN_PREFIX`（本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu-`）、`SW64_SYSROOT_REL`（sysroot 在解压目录中的相对路径，本仓库生成的 SDK 为 `sw_64-sunway-linux-gnu/sysroot`）
 - Secret（可选）：`SW64_TOOLCHAIN_TOKEN`（下载工具链所需 token）
 
-产物默认保存为 Artifact。勾选 `publish_release` 后，`source` 模式发布独立测试 prerelease，`external` 模式将产物追加到 `latest` Release。自动模式的应用包使用 `nginx-<ver>-1.sw_64.rpm`、`nginx-<ver>-linux-sw64.tar.gz` / `.zip` 命名；SDK、源码和日志分别保存。
+产物默认保存为 Artifact。勾选 `publish_release` 后，`source` 模式发布按 ABI 区分的 prerelease，`external` 模式将产物追加到 `latest` Release。应用包使用 `nginx-<ver>-1.sw_64.rpm`、`nginx_<ver>-1_sw64.deb` 和 `nginx-<ver>-linux-sw64.tar.gz` 命名；SDK、源码和日志分别保存。
 
 本地构建步骤（有工具链的环境，对应 `external` 模式）：
 
 ```bash
-# 1) 用相同版本/模块集预生成交叉编译所需的 ngx_auto_config.h
-NGINX_VERSION=1.31.10 OUT=$PWD/.cache/sw64/ngx_auto_config.h \
-  bash scripts/gen-sw64-auto-config.sh
-
-# 2) 交叉编译打包
+# 交叉编译打包
 docker run --rm \
   -v "$PWD:/work" -v /path/to/sw64-toolchain:/opt/sw64-toolchain:ro -w /work \
   -e NGINX_VERSION=1.31.10 -e ARCH=sw64 \
   -e CROSS_COMPILE=sw_64-sunway-linux-gnu- \
   -e SW64_SYSROOT=/opt/sw64-toolchain/sw_64-sunway-linux-gnu/sysroot \
-  -e SW64_NGX_AUTO_CONFIG=/work/.cache/sw64/ngx_auto_config.h \
   -e "PATH=/opt/sw64-toolchain/bin:$PATH" \
   -e DIST_DIR=/work/dist \
   almalinux:8 bash scripts/build-nginx.sh
 ```
 
-说明：`build-nginx.sh` 在 sw64 模式下用本机 gcc 完成 configure 探测、再切换到交叉编译器并替换预生成的 `ngx_auto_config.h`；关闭依赖 host 动态库的 xslt/image 模块；nFPM 使用 `nfpm-nginx-sw64.yaml` 把包架构显式设为 `sw64`。由于 SW64 与 x86_64 同为 64 位小端 POSIX，预生成头文件的方式对绝大多数特性成立，个别宏定义如有差异需按实际平台核对。
+说明：`build-nginx.sh` 在 sw64 模式下使用目标编译器完成编译/链接探测，OpenSSL、PCRE2、zlib 和 libxcrypt 静态链接；不执行目标程序。PCRE2 JIT 及可选 xslt/image_filter 动态模块不启用。系统包沿用主线 `nginx` 包名、`/usr/local/nginx` 路径与服务脚本；已有业务 Nginx 时，应先解压便携包隔离验证，不能使用旧的隔离 RPM 验证脚本安装正式包。
 - 不支持 32 位系统。
 
 ## License

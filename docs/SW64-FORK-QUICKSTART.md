@@ -1,6 +1,8 @@
+> 当前应用产物使用主线 nginx 包名和安装/服务规则。详细构建与安全验证步骤以 [SW64-ACTIONS.md](SW64-ACTIONS.md) 为准；不要在业务服务器直接安装新系统包。
+
 # 从本地改动到 Fork、Actions 和 PR
 
-> 产物更新：应用下载请选择 `nginx-packages-<profile>-…`，只含 Nginx 的 RPM、tar.gz、ZIP 和 SHA256SUMS；独立测试程序使用 `runtime-test-packages-<profile>-…`。SDK、源码及诊断分别为 `cross-toolchain-sdk-…`、`toolchain-sources-…`、`build-diagnostics-…`。部署测试文档留在仓库，不随应用包发布。
+> 产物更新：应用下载请选择 `nginx-packages-<profile>-…`，只含主线格式 Nginx RPM、DEB、tar.gz 和 SHA256SUMS；独立测试程序使用 `runtime-test-packages-<profile>-…`。SDK、源码及诊断分别为 `cross-toolchain-sdk-…`、`toolchain-sources-…`、`build-diagnostics-…`。部署测试文档留在仓库，不随应用包发布。
 
 
 以下以从原仓库创建 Fork 和功能分支为例；已有 Fork 或分支可复用，执行前通过 git status、git branch 和 git remote -v 核对本地状态。
@@ -86,7 +88,7 @@ Git push 默认会拒绝非快进更新；不要使用 --force。遇到分支冲
 |---|---|
 | Branch | sw64-toolchain-ci |
 | toolchain_source | source |
-| version | 留空（当前固定 1.31.10） |
+| version | 留空（默认 1.31.10） |
 | target_profile | uos-glibc234 |
 | jobs | 2 |
 | publish_release | 不勾选 |
@@ -150,7 +152,7 @@ Actions 绿色只证明交叉编译和包结构检查成功，不代表客户 UO
 
 本地检查包括工作流语法、Bash/Python 语法、锁定补丁和已下载麒麟输入 SHA256、nFPM 实际打包回归、归档内容和权限检查。UOS 目标已有云端交叉构建记录；统一入口更新仍需重新执行 Actions，并完成 SW64 实机测试。
 
-主流程：公开 GCC 12.3.0/binutils 2.41 移植，CPU 配置 sw6b，按 profile 分别编译。Nginx 当前固定 1.31.10，仅基础 HTTP，无 HTTPS/PCRE rewrite/gzip；OpenResty/LuaJIT 不在本次支持范围。
+主流程：公开 GCC 12.3.0/binutils 2.41 移植，CPU 配置 sw6b，按 profile 分别编译。Nginx 当前固定 1.31.10，正式应用调用主线 build-nginx.sh，静态链接 OpenSSL/PCRE2/zlib/libxcrypt；旧隔离包仅作历史工具链测试；OpenResty/LuaJIT 不在本次支持范围。
 
 ## 官方操作参考
 

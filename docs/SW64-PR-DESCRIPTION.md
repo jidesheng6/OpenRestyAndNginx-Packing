@@ -1,9 +1,7 @@
-# Integrate source-built SW64 toolchains into the manual nginx workflow
+# Integrate SW64 toolchains with the existing nginx Linux packaging
 
-Keep the existing manual SW64 workflow as the single entry point, with source-built toolchain and external SDK modes. Build the SW64 SDK from pinned public sources and generate separate UOS glibc 2.34 and experimental Kylin glibc 2.28 test packages. Other platform builds remain unchanged. Publication is opt-in: source builds use isolated prereleases; external SDK builds append to latest.
+Add source-built UOS glibc 2.34 and Kylin glibc 2.28 SDK options to the existing manual SW64 workflow. Both SDK modes use `scripts/build-nginx.sh` and the mainline Linux configuration, service hooks, install paths and RPM/DEB/tar packaging templates.
 
-Application Artifacts contain only RPM, tar.gz, ZIP and checksums. Runtime test packages, SDK, exact sources and diagnostic evidence are uploaded independently. Optional prereleases attach only the Nginx test packages and checksums. Deployment instructions stay in the repository.
+Cross-build OpenSSL, PCRE2, zlib and libxcrypt statically; use target compiler probes instead of x86-generated feature headers. PCRE2 JIT and optional xslt/image_filter modules are excluded on SW64. Application downloads contain packages and checksums only; SDK/source/diagnostic artifacts remain separate. Other platform build paths are retained.
 
-Validation: UOS Actions run 47299949483 succeeded. The revised delivery separation was verified against that run's actual Artifact; package bytes were preserved. Updated workflow syntax and negative checks passed. The unified entry point and reusable workflow passed local routing and syntax checks; updated cloud execution and target hardware execution still require verification.
-
-Current scope: Nginx 1.31.10 isolated HTTP test build, sw6b CPU configuration, no HTTPS/PCRE rewrite/gzip or OpenResty/LuaJIT support. This does not claim universal SW64 compatibility or production package readiness.
+Validation: historical isolated HTTP builds for both ABI profiles passed user-reported portable and isolated RPM installation/runtime/removal tests on one UOS glibc 2.34 host. Shared full-module builds and package payload checks are being verified in Actions; new package target execution remains pending. No universal SW64 compatibility claim. Publication is opt-in; ABI profiles use separate prereleases to avoid filename collisions.
