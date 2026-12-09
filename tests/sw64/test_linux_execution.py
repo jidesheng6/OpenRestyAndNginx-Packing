@@ -36,6 +36,7 @@ Fixture never installed in the host package database.
 mkdir -p %{buildroot}/opt/sw64-validator-fixture
 echo fixture > %{buildroot}/opt/sw64-validator-fixture/payload
 %files
+%defattr(-,%(id -un),%(id -gn),-)
 /opt/sw64-validator-fixture/payload
 """)
             subprocess.run(
