@@ -38,9 +38,11 @@ jobs:
           force="$(printf '%s' "$INPUT_FORCE" | tr '[:upper:]' '[:lower:]')"
 
           oh_html="$(curl -fsSL --retry 5 --retry-delay 2 https://openresty.org/en/download.html)"
+          # 用 grep -m1 取首个匹配，避免 grep | head 触发 SIGPIPE（pipefail 下会误判失败）。
           openresty="$(printf '%s' "$oh_html" \
             | grep -oE 'openresty-[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz' \
-            | head -n1 | sed -E 's/^openresty-//; s/\.tar\.gz$//')"
+            | sed -E 's/^openresty-//; s/\.tar\.gz$//' \
+            | sed -n '1p')"
           [ -n "$openresty" ] || { echo "错误：无法确定 OpenResty 版本" >&2; exit 1; }
 
           ngx_html="$(curl -fsSL --retry 5 --retry-delay 2 https://nginx.org/en/download.html)"
@@ -48,7 +50,8 @@ jobs:
             printf '%s' "$ngx_html" \
               | sed "s/.*$1/$1/" | sed "s/$2.*/$2/" \
               | grep -oE 'nginx-[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz' \
-              | head -n1 | sed -E 's/^nginx-//; s/\.tar\.gz$//'
+              | sed -E 's/^nginx-//; s/\.tar\.gz$//' \
+              | sed -n '1p'
           }
           mainline="$(extract_between 'Mainline version' 'Stable version')"
           stable="$(extract_between 'Stable version' 'Legacy versions')"
